@@ -4,3 +4,8 @@ app/config/secrets.php
 # Runtime logs
 app/logs/*.log
 error_log.txt
+app/logs/schema-v*
+
+# Images uploaded through the admin panel
+public/assets/img/uploads/*
+!public/assets/img/uploads/.htaccess

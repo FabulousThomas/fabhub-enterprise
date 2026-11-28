@@ -8,37 +8,36 @@
 
     <?php include APPROOT . '/views/inc/partials/_hero.php' ?>
 
-    <!-- Technologies strip -->
-    <?php include APPROOT . '/views/inc/partials/_clients.php' ?>
-
-    <?php include APPROOT . '/views/inc/partials/_about.php' ?>
-
-    <?php include APPROOT . '/views/inc/partials/_stats.php' ?>
-
-    <!-- Services -->
-    <?php include APPROOT . '/views/inc/partials/_features.php' ?>
-
-    <!-- How we work -->
-    <?php include APPROOT . '/views/inc/partials/_values.php' ?>
-
-    <?php include APPROOT . '/views/inc/partials/_portfolio.php' ?>
-
-    <!-- Why us -->
-    <?php include APPROOT . '/views/inc/partials/_expertise.php' ?>
-
-    <?php include APPROOT . '/views/inc/partials/_faqs.php' ?>
+    <?php
+    // Sections in page order; each can be switched off in Admin › Site › Sections
+    $sections = [
+      'show_stack' => '_clients.php',      // technologies strip
+      'show_about' => '_about.php',
+      'show_stats' => '_stats.php',
+      'show_services' => '_features.php',
+      'show_process' => '_values.php',     // how we work
+      'show_portfolio' => '_portfolio.php',
+      'show_why' => '_expertise.php',      // why us
+      'show_faq' => '_faqs.php',
+    ];
+    foreach ($sections as $toggle => $partial) {
+      if (setting_on($toggle)) {
+        include APPROOT . '/views/inc/partials/' . $partial;
+      }
+    }
+    ?>
 
     <!-- Testimonials and team are hidden until there is real content for them -->
     <?php // include APPROOT . '/views/inc/partials/_testimonials.php' ?>
     <?php // include APPROOT . '/views/inc/partials/_teams.php' ?>
 
-    <!-- Call to action -->
+    <?php if (setting_on('show_cta')): ?>
     <section class="fh-cta-wrap">
       <div class="container">
         <div class="fh-cta d-lg-flex align-items-center justify-content-between gap-5" data-fh-reveal>
           <div>
-            <h2>Have an AI project in mind?</h2>
-            <p>Tell us what you're building. We'll get back to you with ideas and a plan.</p>
+            <h2><?= e(setting('cta_title')) ?></h2>
+            <p><?= e(setting('cta_text')) ?></p>
           </div>
           <div class="d-flex flex-wrap gap-3 mt-4 mt-lg-0 flex-shrink-0">
             <a type="button" data-bs-toggle="modal" data-bs-target="#getQuote" class="fh-btn fh-btn--light">
@@ -49,8 +48,9 @@
         </div>
       </div>
     </section>
+    <?php endif; ?>
 
-    <?php include APPROOT . '/views/inc/partials/_contact.php' ?>
+    <?php if (setting_on('show_contact')) include APPROOT . '/views/inc/partials/_contact.php'; ?>
 
   </main>
 

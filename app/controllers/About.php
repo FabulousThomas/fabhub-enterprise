@@ -9,8 +9,8 @@ class About extends Controller {
 
     public function index() {
         $this->data = [
-            'title' => 'About Us',
-            'description' => 'Who we are and how we work',
+            'title' => setting('seo_about_title'),
+            'description' => setting('seo_description'),
         ];
 
         $this->view('about', $this->data);

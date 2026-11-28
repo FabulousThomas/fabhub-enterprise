@@ -1,192 +1,85 @@
-<!-- HEAD -->
 <?php require_once APPROOT . '/views/admin/inc/head.php' ?>
-<!-- Spinner Start -->
-<?php require_once APPROOT . '/views/admin/inc/_spinner.php' ?>
-<!-- Spinner End -->
-<!-- Sidebar Start -->
 <?php require_once APPROOT . '/views/admin/inc/_sidebar.php' ?>
-<!-- Sidebar End -->
-<!-- Content Start -->
+
+<?php
+$st = $data['stats'];
+$hour = (int) date('G');
+$greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+$newTotal = $st['newEnquiries'] + $st['newMessages'];
+?>
+
 <div class="content">
-    <!-- Navbar Start -->
     <?php require_once APPROOT . '/views/admin/inc/_navbar.php' ?>
-    <!-- Navbar End -->
-    <!-- Sale & Revenue Start -->
-    <div class="container-fluid pt-4 px-4 d-none">
-        <div class="row g-4">
-            <div class="col-sm-6 col-xl-3">
-                <div class="bg-light rounded d-flex align-items-center justify-content-between p-4">
-                    <i class="fa fa-chart-line fa-3x text-primary"></i>
-                    <div class="ms-3">
-                        <p class="mb-2">Today Sale</p>
-                        <h6 class="mb-0">$1234</h6>
-                    </div>
+
+    <div class="container-fluid pt-4 px-4">
+        <div class="mb-4">
+            <h4 class="mb-1"><?= $greeting ?></h4>
+            <p class="text-muted mb-0">
+                <?= $newTotal
+                    ? 'You have <strong class="text-dark">' . $newTotal . ' new</strong> ' . ($newTotal === 1 ? 'item' : 'items') . ' waiting in your inbox.'
+                    : 'Your inbox is all caught up.' ?>
+            </p>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <?php
+            $cards = [
+                ['enquiries?status=new', 'bi-file-earmark-text', $st['newEnquiries'], 'New enquiries', false],
+                ['messages?status=new', 'bi-envelope', $st['newMessages'], 'New messages', false],
+                ['enquiries', 'bi-calendar3', $st['monthEnquiries'], 'Enquiries, last 30 days', true],
+                ['messages', 'bi-chat-left-text', $st['monthMessages'], 'Messages, last 30 days', true],
+            ];
+            foreach ($cards as [$link, $icon, $value, $label, $ink]): ?>
+                <div class="col-sm-6 col-xl-3">
+                    <a href="<?= URLROOT ?>/admin/<?= $link ?>" class="fh-kpi">
+                        <span class="fh-kpi__icon<?= $ink ? ' fh-kpi__icon--ink' : '' ?>"><i class="bi <?= $icon ?>"></i></span>
+                        <span>
+                            <span class="fh-kpi__value d-block"><?= (int) $value ?></span>
+                            <span class="fh-kpi__label"><?= $label ?></span>
+                        </span>
+                    </a>
                 </div>
-            </div>
-            <div class="col-sm-6 col-xl-3">
-                <div class="bg-light rounded d-flex align-items-center justify-content-between p-4">
-                    <i class="fa fa-chart-bar fa-3x text-primary"></i>
-                    <div class="ms-3">
-                        <p class="mb-2">Total Sale</p>
-                        <h6 class="mb-0">$1234</h6>
-                    </div>
-                </div>
-            </div>
-            <div class="col-sm-6 col-xl-3">
-                <div class="bg-light rounded d-flex align-items-center justify-content-between p-4">
-                    <i class="fa fa-chart-area fa-3x text-primary"></i>
-                    <div class="ms-3">
-                        <p class="mb-2">Today Revenue</p>
-                        <h6 class="mb-0">$1234</h6>
-                    </div>
-                </div>
-            </div>
-            <div class="col-sm-6 col-xl-3">
-                <div class="bg-light rounded d-flex align-items-center justify-content-between p-4">
-                    <i class="fa fa-chart-pie fa-3x text-primary"></i>
-                    <div class="ms-3">
-                        <p class="mb-2">Total Revenue</p>
-                        <h6 class="mb-0">$1234</h6>
-                    </div>
-                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <div class="bg-light rounded p-4 mb-4">
+            <h6 class="mb-3">Quick actions</h6>
+            <div class="fh-quick">
+                <a href="<?= URLROOT ?>/admin/content/portfolio/new"><i class="bi bi-plus-circle"></i>Add a project</a>
+                <a href="<?= URLROOT ?>/admin/content/faq/new"><i class="bi bi-question-circle"></i>Add an FAQ</a>
+                <a href="<?= URLROOT ?>/admin/site/home"><i class="bi bi-house"></i>Edit home page</a>
+                <a href="<?= URLROOT ?>/admin/site/contact"><i class="bi bi-telephone"></i>Contact details</a>
+                <a href="<?= URLROOT ?>/admin/site/sections"><i class="bi bi-toggles"></i>Show/hide sections</a>
+                <a href="<?= URLROOT ?>" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i>View site</a>
             </div>
         </div>
-    </div>
-    <!-- Sale & Revenue End -->
-    <!-- Recent Sales Start -->
-    <div class="container-fluid pt-4 px-4">
-        <div class="bg-light text-center rounded p-4">
-            <div class="d-flex align-items-center justify-content-between mb-4">
-                <h6 class="mb-0">Recent Inquiries</h6>
-                <a href="" class="text-success">Show All</a>
-            </div>
-            <div class="table-responsive">
-                <table class="table text-start align-middle table-bordered table-hover mb-0">
-                    <thead>
-                        <tr class="text-dark">
-                            <th scope="col"><input class="form-check-input shadow-none" type="checkbox"></th>
-                            <th scope="col">Date</th>
-                            <th scope="col">Invoice</th>
-                            <th scope="col">Customer</th>
-                            <th scope="col">Category</th>
-                            <th scope="col">Status</th>
-                            <th scope="col"></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if ($data['getInquiry'] >= 1): ?>
-                            <?php foreach ($data['getInquiry'] as $row): ?>
-                                <tr>
-                                    <td><input class="form-check-input shadow-none" type="checkbox"></td>
-                                    <td><?= $row->date ?></td>
-                                    <td><?= $row->invoice ?></td>
-                                    <td><?= $row->name ?></td>
-                                    <td><?= $row->category ?></td>
-                                    <td><?= $row->status === 0 ? 'Not replied' : 'Replied'; ?></td>
-                                    <td hidden><?= $row->email ?></td>
-                                    <td>
-                                        <!-- <a class="btn btn-sm btn-primary" href="">Detail</a> -->
-                                        <div class="dropdown open">
-                                            <button class="btn btn-sm border-success text-success dropdown-toggle shadow-none" type="button"
-                                                id="triggerId" data-bs-toggle="dropdown" aria-haspopup="true"
-                                                aria-expanded="false">
-                                                Action
-                                            </button>
-                                            <div class="dropdown-menu border-0 py-0" aria-labelledby="triggerId">
-                                                <button type="button" class="dropdown-item btn btn-sm shadow-none"
-                                                    data-bs-toggle="modal" data-bs-target="#md-reply">Reply</button>
-                                                <button type="button" class="dropdown-item btn btn-sm shadow-none"
-                                                    data-bs-toggle="modal" data-bs-target="md-delete">Delete</button>
-                                            </div>
-                                        </div>
 
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        <?php else : ?>
-                            <tr>
-                                <td colspan="7" class="text-center">Nothing to show here</td>
-                            </tr>
+        <div class="row g-4">
+            <?php foreach ([['enquiries', 'Recent enquiries', $data['recentEnquiries'], 'Category'], ['messages', 'Recent messages', $data['recentMessages'], 'Subject']] as [$type, $heading, $rows, $topicLabel]): ?>
+                <div class="col-12">
+                    <div class="bg-light rounded p-4">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <h6 class="mb-0"><?= $heading ?></h6>
+                            <a href="<?= URLROOT ?>/admin/<?= $type ?>" class="small fw-semibold">View all <i class="bi bi-arrow-right"></i></a>
+                        </div>
+                        <?php if ($rows): ?>
+                            <div class="table-responsive">
+                                <table class="table align-middle mb-0 fh-inbox">
+                                    <thead>
+                                        <tr><th>Date</th><th>From</th><th><?= $topicLabel ?></th><th>Status</th><th></th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php $selectable = false; foreach ($rows as $row) include APPROOT . '/views/admin/inc/_inbox_row.php'; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <?php else: ?>
+                            <div class="fh-empty"><i class="bi bi-inbox"></i>Nothing here yet</div>
                         <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-    <!-- Recent Sales End -->
-
-
-    <!-- Widgets Start -->
-    <div class="container-fluid pt-4 px-4">
-        <div class="row g-4">
-            <div class="col-sm-12 col-md-6 col-xl-6">
-                <div class="h-100 bg-light rounded p-4">
-                    <div class="d-flex align-items-center justify-content-between mb-4">
-                        <h6 class="mb-0">Calender</h6>
-                        <!-- <a href="" class="d-none">Show All</a> -->
-                    </div>
-                    <div id="calender"></div>
-                </div>
-            </div>
-            <div class="col-sm-12 col-md-6 col-xl-6">
-                <div class="h-100 bg-light rounded p-4">
-                    <div class="d-flex align-items-center justify-content-between mb-4">
-                        <h6 class="mb-0">To Do List</h6>
-                        <a href="">Show All</a>
-                    </div>
-                    <div class="d-flex mb-2">
-                        <input class="form-control bg-transparent" type="text" placeholder="Enter task">
-                        <button type="button" class="btn btn-primary ms-2">Add</button>
-                    </div>
-                    <div class="d-flex align-items-center border-bottom py-2">
-                        <input class="form-check-input m-0" type="checkbox">
-                        <div class="w-100 ms-3">
-                            <div class="d-flex w-100 align-items-center justify-content-between">
-                                <span>Short task goes here...</span>
-                                <button class="btn btn-sm"><i class="fa fa-times"></i></button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="d-flex align-items-center border-bottom py-2">
-                        <input class="form-check-input m-0" type="checkbox">
-                        <div class="w-100 ms-3">
-                            <div class="d-flex w-100 align-items-center justify-content-between">
-                                <span>Short task goes here...</span>
-                                <button class="btn btn-sm"><i class="fa fa-times"></i></button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="d-flex align-items-center border-bottom py-2">
-                        <input class="form-check-input m-0" type="checkbox" checked>
-                        <div class="w-100 ms-3">
-                            <div class="d-flex w-100 align-items-center justify-content-between">
-                                <span><del>Short task goes here...</del></span>
-                                <button class="btn btn-sm text-primary"><i class="fa fa-times"></i></button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="d-flex align-items-center border-bottom py-2">
-                        <input class="form-check-input m-0" type="checkbox">
-                        <div class="w-100 ms-3">
-                            <div class="d-flex w-100 align-items-center justify-content-between">
-                                <span>Short task goes here...</span>
-                                <button class="btn btn-sm"><i class="fa fa-times"></i></button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="d-flex align-items-center pt-2">
-                        <input class="form-check-input m-0" type="checkbox">
-                        <div class="w-100 ms-3">
-                            <div class="d-flex w-100 align-items-center justify-content-between">
-                                <span>Short task goes here...</span>
-                                <button class="btn btn-sm"><i class="fa fa-times"></i></button>
-                            </div>
-                        </div>
                     </div>
                 </div>
-            </div>
+            <?php endforeach; ?>
         </div>
     </div>
-    <!-- Widgets End -->
-    <!-- FOOTER -->
+
     <?php require_once APPROOT . '/views/admin/inc/footer.php' ?>

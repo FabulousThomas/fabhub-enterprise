@@ -1,94 +1,29 @@
-<nav class="navbar navbar-expand bg-light navbar-light sticky-top px-4 py-0">
-   <a href="index.html" class="navbar-brand d-flex d-lg-none me-4">
-      <h2 class="text-success mb-0"><i class="fa fa-hashtag"></i></h2>
-   </a>
-   <a href="#" class="sidebar-toggler flex-shrink-0 text-success">
-      <i class="fa fa-bars"></i>
-   </a>
-   <form class="d-none d-md-flex ms-4">
-      <input class="form-control border-0" type="search" placeholder="Search">
-   </form>
-   <div class="navbar-nav align-items-center ms-auto">
-      <div class="nav-item dropdown">
-         <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown">
-            <i class="fa fa-envelope me-lg-2"></i>
-            <span class="d-none d-lg-inline-flex">Message</span>
-         </a>
-         <div class="dropdown-menu dropdown-menu-end bg-light border-0 rounded-0 rounded-bottom m-0">
-            <a href="#" class="dropdown-item">
-               <div class="d-flex align-items-center">
-                  <img class="rounded-circle" src="<?= URLROOT ?>/admin.lib/img/user.jpg" alt=""
-                     style="width: 40px; height: 40px;">
-                  <div class="ms-2">
-                     <h6 class="fw-normal mb-0">Jhon send you a message</h6>
-                     <small>15 minutes ago</small>
-                  </div>
-               </div>
-            </a>
-            <hr class="dropdown-divider">
-            <a href="#" class="dropdown-item">
-               <div class="d-flex align-items-center">
-                  <img class="rounded-circle" src="<?= URLROOT ?>/admin.lib/img/user.jpg" alt=""
-                     style="width: 40px; height: 40px;">
-                  <div class="ms-2">
-                     <h6 class="fw-normal mb-0">Jhon send you a message</h6>
-                     <small>15 minutes ago</small>
-                  </div>
-               </div>
-            </a>
-            <hr class="dropdown-divider">
-            <a href="#" class="dropdown-item">
-               <div class="d-flex align-items-center">
-                  <img class="rounded-circle" src="<?= URLROOT ?>/admin.lib/img/user.jpg" alt=""
-                     style="width: 40px; height: 40px;">
-                  <div class="ms-2">
-                     <h6 class="fw-normal mb-0">Jhon send you a message</h6>
-                     <small>15 minutes ago</small>
-                  </div>
-               </div>
-            </a>
-            <hr class="dropdown-divider">
-            <a href="#" class="dropdown-item text-center">See all message</a>
-         </div>
-      </div>
-      <div class="nav-item dropdown">
-         <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown">
-            <i class="fa fa-bell me-lg-2"></i>
-            <span class="d-none d-lg-inline-flex">Notificatin</span>
-         </a>
-         <div class="dropdown-menu dropdown-menu-end bg-light border-0 rounded-0 rounded-bottom m-0">
-            <a href="#" class="dropdown-item">
-               <h6 class="fw-normal mb-0">Profile updated</h6>
-               <small>15 minutes ago</small>
-            </a>
-            <hr class="dropdown-divider">
-            <a href="#" class="dropdown-item">
-               <h6 class="fw-normal mb-0">New user added</h6>
-               <small>15 minutes ago</small>
-            </a>
-            <hr class="dropdown-divider">
-            <a href="#" class="dropdown-item">
-               <h6 class="fw-normal mb-0">Password changed</h6>
-               <small>15 minutes ago</small>
-            </a>
-            <hr class="dropdown-divider">
-            <a href="#" class="dropdown-item text-center">See all notifications</a>
-         </div>
-      </div>
-      <div class="nav-item dropdown">
-         <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown">
-            <img class="rounded-circle me-lg-2" src="<?= URLROOT ?>/admin.lib/img/user.jpg" alt=""
-               style="width: 40px; height: 40px;">
-            <span class="d-none d-lg-inline-flex">John Doe</span>
-         </a>
-         <div class="dropdown-menu dropdown-menu-end bg-light border-0 rounded-0 rounded-bottom m-0">
-            <a href="#" class="dropdown-item">My Profile</a>
-            <a href="#" class="dropdown-item">Settings</a>
-            <form action="<?= URLROOT ?>/users/logout" method="POST" class="m-0">
-               <?php csrf_input(); ?>
-               <button type="submit" class="dropdown-item">Log Out</button>
-            </form>
-         </div>
+<header class="fh-top">
+   <button type="button" class="fh-top__menu d-lg-none" data-fh-side-open aria-label="Open menu" aria-controls="fhSide" aria-expanded="false">
+      <i class="bi bi-list"></i>
+   </button>
+   <div class="fh-top__title"><?= e($data['title'] ?? 'Admin') ?></div>
+   <div class="fh-top__actions">
+      <a href="<?= URLROOT ?>" target="_blank" rel="noopener" class="btn btn-sm btn-outline-dark d-none d-sm-inline-flex align-items-center gap-1">
+         <i class="bi bi-box-arrow-up-right"></i> View site
+      </a>
+      <div class="dropdown">
+         <button class="fh-top__user" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+            <i class="bi bi-person-circle"></i>
+         </button>
+         <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+            <li><span class="dropdown-item-text small text-muted"><?= e($_SESSION['email'] ?? '') ?></span></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="<?= URLROOT ?>/admin/account"><i class="bi bi-key me-2"></i>My password</a></li>
+            <li><a class="dropdown-item d-sm-none" href="<?= URLROOT ?>" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-2"></i>View site</a></li>
+            <li>
+               <form action="<?= URLROOT ?>/users/logout" method="POST" class="m-0">
+                  <?php csrf_input(); ?>
+                  <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right me-2"></i>Log out</button>
+               </form>
+            </li>
+         </ul>
       </div>
    </div>
-</nav>
+</header>
+<main id="fh-main" tabindex="-1">

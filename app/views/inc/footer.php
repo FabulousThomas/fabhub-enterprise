@@ -5,12 +5,21 @@
       <div class="col-lg-4 col-md-12">
         <a href="<?= URLROOT ?>" class="fh-footer__brand d-inline-block"><?= SITELOGO ?></a>
         <p class="fh-footer__about">AI, cloud and software engineering for businesses that want to grow with confidence.</p>
-        <div class="fh-footer__social">
-          <a href="#" aria-label="X (Twitter)"><i class="bi bi-twitter-x"></i></a>
-          <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
-          <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
-          <a href="#" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>
-        </div>
+        <?php
+        $socials = array_filter([
+            'X (Twitter)' => ['bi-twitter-x', setting('social_x')],
+            'Facebook' => ['bi-facebook', setting('social_facebook')],
+            'Instagram' => ['bi-instagram', setting('social_instagram')],
+            'LinkedIn' => ['bi-linkedin', setting('social_linkedin')],
+        ], fn($s) => $s[1] !== '');
+        ?>
+        <?php if ($socials): ?>
+          <div class="fh-footer__social">
+            <?php foreach ($socials as $label => [$icon, $url]): ?>
+              <a href="<?= e($url) ?>" aria-label="<?= $label ?>" target="_blank" rel="noopener"><i class="bi <?= $icon ?>"></i></a>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
       </div>
 
       <div class="col-lg-2 col-6">
@@ -26,20 +35,19 @@
       <div class="col-lg-3 col-6">
         <h4>Services</h4>
         <ul>
-          <li><a href="<?= URLROOT ?>/#services">AI &amp; Machine Learning</a></li>
-          <li><a href="<?= URLROOT ?>/#services">Large Language Models</a></li>
-          <li><a href="<?= URLROOT ?>/#services">Cloud &amp; MLOps</a></li>
-          <li><a href="<?= URLROOT ?>/#services">Web Development</a></li>
+          <?php foreach (array_slice(content_items('service'), 0, 5) as $svc): ?>
+            <li><a href="<?= URLROOT ?>/#services"><?= e($svc['title'] ?? '') ?></a></li>
+          <?php endforeach; ?>
         </ul>
       </div>
 
       <div class="col-lg-3 col-md-12">
         <h4>Get in touch</h4>
         <ul>
-          <li>Jakande Estate, Oshodi-Isolo, Lagos 100102</li>
-          <li><a href="tel:+2349043006201">+234 904 300 6201</a></li>
-          <li><a href="mailto:info@fabhub.com">info@fabhub.com</a></li>
-          <li>Mon &ndash; Fri, 9:00 AM &ndash; 5:00 PM</li>
+          <?php if (setting('contact_address') !== ''): ?><li><?= e(setting('contact_address')) ?></li><?php endif; ?>
+          <?php if (setting('contact_phone') !== ''): ?><li><a href="<?= e(tel_href(setting('contact_phone'))) ?>"><?= e(setting('contact_phone')) ?></a></li><?php endif; ?>
+          <?php if (setting('contact_email') !== ''): ?><li><a href="mailto:<?= e(setting('contact_email')) ?>"><?= e(setting('contact_email')) ?></a></li><?php endif; ?>
+          <?php if (setting('contact_hours') !== ''): ?><li><?= e(setting('contact_hours')) ?></li><?php endif; ?>
         </ul>
       </div>
 

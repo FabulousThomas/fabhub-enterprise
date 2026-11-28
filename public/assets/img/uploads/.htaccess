@@ -1,0 +1,9 @@
+# Uploaded images only: never run scripts from this folder
+<FilesMatch "\.(php|phtml|phar|pl|py|cgi|sh|html?)$">
+  Require all denied
+</FilesMatch>
+Options -ExecCGI -Indexes
+# Only valid where PHP runs as an Apache module; guarded so other setups don't error
+<IfModule mod_php.c>
+  php_flag engine off
+</IfModule>

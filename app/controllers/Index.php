@@ -17,13 +17,9 @@ class Index extends Controller
     public function index()
     {
 
-        $settings = $this->commonModel->getSettings(HERO_DEFAULTS);
-
         $this->data = [
-            'title' => 'AI, Cloud & Software Engineering',
-            'description' => 'AI, machine learning, cloud and web solutions for growing businesses',
-            'hero_title' => $settings['hero_title'],
-            'hero_subtitle' => $settings['hero_subtitle'],
+            'title' => setting('seo_home_title'),
+            'description' => setting('seo_description'),
         ];
 
         $this->view('index', $this->data);

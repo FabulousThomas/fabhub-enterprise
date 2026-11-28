@@ -1,0 +1,118 @@
+<?php
+/*
+ * DATABASE SCHEMA
+ * Creates the database and tables if they don't exist. Safe to run more than once.
+ * Called from config.php only when app/logs/schema-v{SCHEMA_VERSION} is missing.
+ * To add a table or column: add it here, then bump SCHEMA_VERSION in config.php.
+ */
+function fh_run_schema(): bool
+{
+   $conn = @mysqli_connect(DB_HOST, DB_USER, DB_PASS);
+   if (!$conn) {
+      error_log('Database connection failed during setup');
+      die('Unable to connect to the database.');
+   }
+
+   if (!$conn->query('CREATE DATABASE IF NOT EXISTS `' . DB_NAME . '`')) {
+      return false;
+   }
+   $conn->select_db(DB_NAME);
+
+   $conn->query('CREATE TABLE IF NOT EXISTS `users` ( 
+      `id` INT NOT NULL AUTO_INCREMENT, 
+      `name` VARCHAR(255) NOT NULL, 
+      `username` VARCHAR(255) NOT NULL, 
+      `email` VARCHAR(255) NOT NULL, 
+      `role` VARCHAR(50) NOT NULL DEFAULT "customer", 
+      `password` VARCHAR(255) NOT NULL, 
+      `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, 
+      PRIMARY KEY (`id`)) ENGINE = InnoDB;');
+
+   // INQUIRY QUERY
+   $conn->query("CREATE TABLE IF NOT EXISTS `inquiry` (
+      `id` INT NOT NULL AUTO_INCREMENT , 
+      `name` VARCHAR(250) NOT NULL , 
+      `email` VARCHAR(250) NOT NULL , 
+      `phone` VARCHAR(25) NOT NULL , 
+      `category` TEXT NOT NULL , 
+      `status` INT NOT NULL DEFAULT '0', 
+      `invoice` VARCHAR(20) NOT NULL , 
+      `date` DATE NOT NULL DEFAULT CURRENT_TIMESTAMP , 
+      `message` TEXT NOT NULL , 
+      PRIMARY KEY (`id`)) ENGINE = InnoDB;");
+
+   // CONTACT QUERY
+   $conn->query("CREATE TABLE IF NOT EXISTS `contact` (
+      `id` INT NOT NULL AUTO_INCREMENT , 
+      `name` VARCHAR(250) NOT NULL , 
+      `email` VARCHAR(250) NOT NULL , 
+      `subject` TEXT NULL , 
+      `message` TEXT NOT NULL , 
+      `status` INT NOT NULL DEFAULT '0' , 
+      `invoice` VARCHAR(20) NOT NULL , 
+      `date` DATE NOT NULL DEFAULT CURRENT_TIMESTAMP , 
+      PRIMARY KEY (`id`)) ENGINE = InnoDB;");
+
+   $conn->query("CREATE TABLE IF NOT EXISTS `settings` (
+      `id` INT NOT NULL AUTO_INCREMENT,
+      `key` VARCHAR(50) NOT NULL,
+      `value` VARCHAR(500) NOT NULL,
+      `group` VARCHAR(500) NOT NULL,
+      `updated_at` DATE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`)) ENGINE = InnoDB;");
+
+   $conn->query("CREATE TABLE IF NOT EXISTS `portfolio` (
+      `id` INT NOT NULL AUTO_INCREMENT,
+      `project` VARCHAR(50) NOT NULL,
+      `link` VARCHAR(100) NULL,
+      `info` VARCHAR(200) NULL,
+      `image` VARCHAR(100) NULL,
+      `updated_at` DATE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`)) ENGINE = InnoDB;");
+
+   // RATE LIMITS (login lockout, form spam limits)
+   $conn->query("CREATE TABLE IF NOT EXISTS `rate_limits` (
+      `key` CHAR(64) NOT NULL,
+      `hits` INT NOT NULL DEFAULT 0,
+      `reset_at` INT NOT NULL,
+      PRIMARY KEY (`key`)) ENGINE = InnoDB;");
+
+   // Settings values can be long (e.g. the About story); older installs had VARCHAR(500)
+   $conn->query("ALTER TABLE `settings` MODIFY `value` TEXT NOT NULL, MODIFY `group` VARCHAR(100) NOT NULL");
+
+   // EDITABLE CONTENT (portfolio, FAQ, services, ...). `data` holds the item's fields as JSON.
+   $conn->query("CREATE TABLE IF NOT EXISTS `content_items` (
+      `id` INT NOT NULL AUTO_INCREMENT,
+      `type` VARCHAR(30) NOT NULL,
+      `sort_order` INT NOT NULL DEFAULT 0,
+      `visible` TINYINT(1) NOT NULL DEFAULT 1,
+      `data` TEXT NOT NULL,
+      `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`),
+      KEY `type_order` (`type`, `sort_order`)) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;");
+
+   // Seed each content type with its starting content, only if it has no items yet
+   $conn->set_charset('utf8mb4');
+   foreach (fh_content_types() as $type => $def) {
+      $stmt = $conn->prepare('SELECT COUNT(*) FROM `content_items` WHERE `type` = ?');
+      $stmt->bind_param('s', $type);
+      $stmt->execute();
+      $stmt->bind_result($count);
+      $stmt->fetch();
+      $stmt->close();
+      if ($count > 0) {
+         continue;
+      }
+      $insert = $conn->prepare('INSERT INTO `content_items` (`type`, `sort_order`, `data`) VALUES (?, ?, ?)');
+      foreach (($def['seed'] ?? []) as $i => $item) {
+         $order = $i + 1;
+         $json = json_encode($item, JSON_UNESCAPED_UNICODE);
+         $insert->bind_param('sis', $type, $order, $json);
+         $insert->execute();
+      }
+      $insert->close();
+   }
+
+   $conn->close();
+   return true;
+}

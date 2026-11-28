@@ -1,27 +1,5 @@
-<?php
-$faqs = [
-    [
-        'q' => 'What services do you offer?',
-        'a' => 'AI and machine learning, large language model (LLM) solutions, AI automation and RAG systems, cloud infrastructure and migration, MLOps, and web development and design. You can use one service or have us cover the whole stack.',
-    ],
-    [
-        'q' => 'How do I request a quote?',
-        'a' => 'Click "Get a Quote" anywhere on the site and tell us about your project. We review every request and come back with questions and a tailored proposal.',
-    ],
-    [
-        'q' => 'Can you tailor a solution to my business?',
-        'a' => 'Yes. Every engagement starts with a discovery phase to understand your goals, users and data, so what we build fits your business rather than a template.',
-    ],
-    [
-        'q' => 'Do you support projects after launch?',
-        'a' => 'Yes. We monitor and optimise what we build, and offer ongoing support and improvements as your needs change.',
-    ],
-    [
-        'q' => 'How can I reach your team?',
-        'a' => 'Use the contact form below, email info@fabhub.com, or call +234 904 300 6201. Our office hours are Monday to Friday, 9:00 AM to 5:00 PM.',
-    ],
-];
-?>
+<?php $faqs = content_items('faq'); ?>
+<?php if ($faqs): ?>
 <section id="faq" class="fh-section fh-section--soft">
     <div class="container">
         <div class="row gy-5">
@@ -37,8 +15,8 @@ $faqs = [
                 <div class="fh-faq">
                     <?php foreach ($faqs as $i => $faq): ?>
                         <details class="fh-faq__item" data-fh-reveal <?= $i === 0 ? 'open' : '' ?>>
-                            <summary><?= htmlspecialchars($faq['q']) ?><i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
-                            <p><?= htmlspecialchars($faq['a']) ?></p>
+                            <summary><?= e($faq['question'] ?? '') ?><i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
+                            <p><?= e($faq['answer'] ?? '') ?></p>
                         </details>
                     <?php endforeach; ?>
                 </div>
@@ -47,3 +25,4 @@ $faqs = [
         </div>
     </div>
 </section>
+<?php endif; ?>

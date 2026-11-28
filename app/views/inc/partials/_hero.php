@@ -7,17 +7,16 @@
             <div class="col-lg-6">
                 <div class="fh-pill">
                     <span class="fh-pill__tag">We build</span>
-                    AI · Cloud · MLOps · Web
+                    <?= e(setting('hero_pill')) ?>
                 </div>
 
                 <h1 class="fh-hero__title">
-                    <span class="fh-accent"><?= htmlspecialchars($data['hero_title'], ENT_QUOTES, 'UTF-8', false) ?></span>
-                    <?= htmlspecialchars($data['hero_subtitle'], ENT_QUOTES, 'UTF-8', false) ?>
+                    <span class="fh-accent"><?= e(setting('hero_title')) ?></span>
+                    <?= e(setting('hero_subtitle')) ?>
                 </h1>
 
                 <p class="fh-hero__sub">
-                    We design, build and run intelligent software &mdash; from LLM-powered products and automation
-                    to cloud infrastructure &mdash; so your team can move faster with less risk.
+                    <?= e(setting('hero_text')) ?>
                 </p>
 
                 <div class="fh-hero__actions">

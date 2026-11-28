@@ -1,62 +1,88 @@
-<!-- Footer Start -->
-<div class="container-fluid pt-4 px-4">
-   <div class="bg-light rounded-top p-4">
-      <div class="row">
-         <div class="col-12 col-sm-6 text-center text-sm-start">
-            &copy; <a href="<?= URLROOT ?>"><?= SITENAME ?></a>, All Right Reserved.
-         </div>
-      </div>
-   </div>
-</div>
-<!-- Footer End -->
-</div>
-<!-- Content End -->
+      <footer class="fh-admin-foot">
+         &copy; <?= date('Y') ?> <?= e(SITENAME) ?> &middot; <a href="<?= URLROOT ?>" target="_blank" rel="noopener">View site</a>
+      </footer>
+   </main>
+</div><!-- /.content -->
+</div><!-- /.fh-shell -->
 
-<!-- Back to Top -->
-<!-- <a href="#" class="btn btn-lg btn-lg-square back-to-top" style="background-color:var(--primary-red); color: white;"><i
-      class="bi bi-arrow-up"></i></a>
-</div> -->
+<?php showFlashToast(); ?>
 
-<?php require_once APPROOT . '/views/admin/inc/_modal.php' ?>
+<!-- Suggested icon names for icon fields -->
+<datalist id="fh-icon-list">
+   <?php foreach (['bi-stars', 'bi-robot', 'bi-cpu', 'bi-cloud', 'bi-cloud-check', 'bi-activity', 'bi-window-stack', 'bi-code-slash', 'bi-chat-square-dots', 'bi-database', 'bi-shield-lock', 'bi-shield-check', 'bi-graph-up-arrow', 'bi-bar-chart-line', 'bi-lightning-charge', 'bi-gear', 'bi-diagram-3', 'bi-people', 'bi-award', 'bi-patch-check', 'bi-clock-history', 'bi-bullseye', 'bi-rocket-takeoff', 'bi-phone', 'bi-globe', 'bi-box-seam', 'bi-github', 'bi-google', 'bi-microsoft', 'bi-amazon', 'bi-filetype-py', 'bi-filetype-php', 'bi-filetype-jsx', 'bi-link-45deg', 'bi-fire', 'bi-arrows-angle-expand', 'bi-compass', 'bi-heart', 'bi-star', 'bi-check2-circle'] as $ic): ?>
+      <option value="<?= $ic ?>">
+   <?php endforeach; ?>
+</datalist>
 
-<!-- JavaScript Libraries -->
-<?php renderAlerts(); ?>
-<script src="<?= URLROOT ?>/assets/vendor/jquery/jquery3.7.1.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
    integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
-<!-- <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js"></script> -->
-<script src="<?= URLROOT ?>/admin.lib/lib/chart/chart.min.js"></script>
-<script src="<?= URLROOT ?>/admin.lib/lib/easing/easing.min.js"></script>
-<script src="<?= URLROOT ?>/admin.lib/lib/waypoints/waypoints.min.js"></script>
-<script src="<?= URLROOT ?>/admin.lib/lib/owlcarousel/owl.carousel.min.js"></script>
-<script src="<?= URLROOT ?>/admin.lib/lib/tempusdominus/js/moment.min.js"></script>
-<script src="<?= URLROOT ?>/admin.lib/lib/tempusdominus/js/moment-timezone.min.js"></script>
-<script src="<?= URLROOT ?>/admin.lib/lib/tempusdominus/js/tempusdominus-bootstrap-4.min.js"></script>
+<script>
+(function () {
+   // Mobile sidebar: open/close with overlay, Escape closes
+   var side = document.getElementById('fhSide');
+   var overlay = document.querySelector('.fh-side__overlay');
+   var opener = document.querySelector('[data-fh-side-open]');
+   function setSide(open) {
+      if (!side) return;
+      side.classList.toggle('is-open', open);
+      document.body.classList.toggle('fh-side-open', open);
+      if (overlay) overlay.hidden = !open;
+      if (opener) opener.setAttribute('aria-expanded', open ? 'true' : 'false');
+   }
+   document.addEventListener('click', function (e) {
+      if (e.target.closest('[data-fh-side-open]')) setSide(true);
+      else if (e.target.closest('[data-fh-side-close]')) setSide(false);
+   });
+   document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && side && side.classList.contains('is-open')) { setSide(false); if (opener) opener.focus(); }
+   });
 
-<!-- Template Javascript -->
-<script src="<?= URLROOT ?>/admin.lib/js/main.js"></script>
+   // Live preview for icon fields
+   document.addEventListener('input', function (e) {
+      if (!e.target.matches('[data-icon-input]')) return;
+      var v = e.target.value.trim();
+      if (v && v.indexOf('bi-') !== 0) v = 'bi-' + v;
+      var preview = document.querySelector('[data-icon-preview="' + e.target.id + '"]');
+      if (preview) preview.className = 'bi ' + (/^bi-[a-z0-9-]+$/.test(v) ? v : 'bi-question-circle');
+   });
 
-<script src="https://unpkg.com/htmx.org@2.0.2"
-   integrity="sha384-Y7hw+L/jvKeWIRRkqWYfPcvVxHzVzn5REgzbawhxAuQGwX1XWe70vji+VSeHOThJ" crossorigin="anonymous"></script>
+   // Toast messages auto-hide after a few seconds
+   document.querySelectorAll('.toast').forEach(function (el) {
+      if (window.bootstrap) bootstrap.Toast.getOrCreateInstance(el, { delay: 5000 }).show();
+   });
 
+   // Inbox: "select all" checkbox and bulk-action bar
+   var all = document.querySelector('[data-select-all]');
+   var boxes = document.querySelectorAll('[data-select-row]');
+   var bar = document.querySelector('[data-bulk-bar]');
+   function refreshBulk() {
+      var n = document.querySelectorAll('[data-select-row]:checked').length;
+      if (bar) {
+         bar.hidden = n === 0;
+         var c = bar.querySelector('[data-bulk-count]');
+         if (c) c.textContent = n + (n === 1 ? ' selected' : ' selected');
+      }
+      if (all) {
+         all.checked = n > 0 && n === boxes.length;
+         all.indeterminate = n > 0 && n < boxes.length;
+      }
+   }
+   if (all) all.addEventListener('change', function () {
+      boxes.forEach(function (b) { b.checked = all.checked; });
+      refreshBulk();
+   });
+   boxes.forEach(function (b) { b.addEventListener('change', refreshBulk); });
+
+   // Confirm before bulk delete
+   document.querySelectorAll('[data-bulk-form]').forEach(function (form) {
+      form.addEventListener('submit', function (e) {
+         var op = e.submitter ? e.submitter.value : '';
+         var n = document.querySelectorAll('[data-select-row]:checked').length;
+         if (op === 'delete' && !confirm('Delete ' + n + ' item' + (n === 1 ? '' : 's') + ' permanently? This cannot be undone.')) e.preventDefault();
+      });
+   });
+})();
+</script>
 </body>
 
 </html>
-
-<!-- JavaScript Libraries -->
-<!-- <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="<?= URLROOT ?>/admin.lib/lib/chart/chart.min.js"></script>
-<script src="<?= URLROOT ?>/admin.lib/lib/easing/easing.min.js"></script>
-<script src="<?= URLROOT ?>/admin.lib/lib/waypoints/waypoints.min.js"></script>
-<script src="<?= URLROOT ?>/admin.lib/lib/owlcarousel/owl.carousel.min.js"></script>
-<script src="<?= URLROOT ?>/admin.lib/lib/tempusdominus/js/moment.min.js"></script>
-<script src="<?= URLROOT ?>/admin.lib/lib/tempusdominus/js/moment-timezone.min.js"></script>
-<script src="<?= URLROOT ?>/admin.lib/lib/tempusdominus/js/tempusdominus-bootstrap-4.min.js"></script> -->
-
-<!-- Template Javascript -->
-<!-- <script src="<?= URLROOT ?>/admin.lib/js/main.js"></script>
-</body>
-
-</html> -->

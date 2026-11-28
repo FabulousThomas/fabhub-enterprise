@@ -4,12 +4,8 @@
 
             <div class="col-lg-6" data-fh-reveal>
                 <div class="fh-eyebrow">Who we are</div>
-                <h2 class="fh-heading">A technology partner that ships, not just advises.</h2>
-                <p class="fh-lead">
-                    Modern IT needs more than technical execution. It needs strategic alignment, security, and
-                    architecture that scales. We combine enterprise software engineering, systems integration,
-                    automation and AI to deliver measurable results for complex businesses.
-                </p>
+                <h2 class="fh-heading"><?= e(setting('about_heading')) ?></h2>
+                <p class="fh-lead"><?= e(setting('about_text')) ?></p>
                 <a href="<?= URLROOT ?>/about" class="fh-link mt-3">More about us <i class="bi bi-arrow-right"></i></a>
             </div>
 

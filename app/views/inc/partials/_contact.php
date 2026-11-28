@@ -12,32 +12,38 @@
                         <i class="bi bi-envelope"></i>
                         <div>
                             <strong>Email</strong>
-                            <a href="mailto:info@fabhub.com">info@fabhub.com</a>
-                            <a href="mailto:contact@fabhub.com">contact@fabhub.com</a>
+                            <?php foreach (array_filter([setting('contact_email'), setting('contact_email_2')]) as $email): ?>
+                                <a href="mailto:<?= e($email) ?>"><?= e($email) ?></a>
+                            <?php endforeach; ?>
                         </div>
                     </li>
                     <li>
                         <i class="bi bi-telephone"></i>
                         <div>
                             <strong>Phone</strong>
-                            <a href="tel:+2348125116911">+234 812 511 6911</a>
-                            <a href="tel:+2349043006201">+234 904 300 6201</a>
+                            <?php foreach (array_filter([setting('contact_phone'), setting('contact_phone_2')]) as $phone): ?>
+                                <a href="<?= e(tel_href($phone)) ?>"><?= e($phone) ?></a>
+                            <?php endforeach; ?>
                         </div>
                     </li>
+                    <?php if (setting('contact_address') !== ''): ?>
                     <li>
                         <i class="bi bi-geo-alt"></i>
                         <div>
                             <strong>Office</strong>
-                            <span>Jakande Estate, Oshodi-Isolo, Lagos 100102</span>
+                            <span><?= e(setting('contact_address')) ?></span>
                         </div>
                     </li>
+                    <?php endif; ?>
+                    <?php if (setting('contact_hours') !== ''): ?>
                     <li>
                         <i class="bi bi-clock"></i>
                         <div>
                             <strong>Hours</strong>
-                            <span>Monday &ndash; Friday, 9:00 AM &ndash; 5:00 PM</span>
+                            <span><?= e(setting('contact_hours')) ?></span>
                         </div>
                     </li>
+                    <?php endif; ?>
                 </ul>
             </div>
 

@@ -14,11 +14,8 @@
                <span class="fh-pill__tag">About</span>
                <?= SITENAME ?>
             </div>
-            <h1 class="fh-hero__title">We build <span class="fh-accent">digital foundations.</span></h1>
-            <p class="fh-hero__sub">
-               Enterprise technology that strengthens resilience, accelerates digital transformation and creates
-               lasting competitive advantage.
-            </p>
+            <h1 class="fh-hero__title"><?= e(setting('about_hero_title')) ?> <span class="fh-accent"><?= e(setting('about_hero_accent')) ?></span></h1>
+            <p class="fh-hero__sub"><?= e(setting('about_hero_text')) ?></p>
             <div class="fh-hero__actions mb-0">
                <a href="#story" class="fh-btn fh-btn--primary">Our story <i class="bi bi-arrow-down"></i></a>
                <a type="button" data-bs-toggle="modal" data-bs-target="#getQuote" class="fh-btn fh-btn--ghost">Work with us</a>
@@ -32,27 +29,15 @@
             <div class="row gy-5">
                <div class="col-lg-5" data-fh-reveal>
                   <div class="fh-eyebrow">The Hub</div>
-                  <h2 class="fh-heading">Technology treated as core infrastructure, not a side function.</h2>
+                  <h2 class="fh-heading"><?= e(setting('about_story_heading')) ?></h2>
                </div>
                <div class="col-lg-7 fh-prose" data-fh-reveal style="--fh-delay:.1s">
-                  <p class="fh-lead">
-                     Professional IT today needs more than technical execution. It needs strategic alignment,
-                     governance discipline, cybersecurity vigilance and architecture that scales.
-                  </p>
-                  <p>
-                     Our expertise spans enterprise software engineering, digital platforms, systems integration,
-                     automation and AI-driven solutions. Every engagement is run with precision, accountability and
-                     measurable performance benchmarks.
-                  </p>
-                  <p>
-                     We don't just build websites or apps. We design and engineer secure, scalable digital ecosystems
-                     that drive growth, improve how people engage with your business, and deliver results you can
-                     measure.
-                  </p>
-                  <p>
-                     With a multinational outlook, we apply globally recognised standards for reliability, compliance
-                     and risk management, so our clients can compete confidently in fast-moving and regulated markets.
-                  </p>
+                  <?php
+                  // Paragraphs are separated by blank lines in Admin › About page
+                  $paragraphs = array_filter(array_map('trim', preg_split('/\R\s*\R/', setting('about_story'))));
+                  foreach (array_values($paragraphs) as $i => $para): ?>
+                     <p<?= $i === 0 ? ' class="fh-lead"' : '' ?>><?= nl2br(e($para)) ?></p>
+                  <?php endforeach; ?>
                </div>
             </div>
          </div>
@@ -67,28 +52,7 @@
                <div class="fh-eyebrow">What we stand for</div>
                <h2 class="fh-heading">Principles behind every project</h2>
             </div>
-            <div class="fh-why" data-fh-reveal>
-               <div class="fh-why__item">
-                  <i class="bi bi-bullseye"></i>
-                  <h3>Business outcomes first</h3>
-                  <p>Technology choices follow your goals, never the other way round.</p>
-               </div>
-               <div class="fh-why__item">
-                  <i class="bi bi-shield-lock"></i>
-                  <h3>Secure by default</h3>
-                  <p>Security, privacy and compliance designed in from the first sprint.</p>
-               </div>
-               <div class="fh-why__item">
-                  <i class="bi bi-arrows-angle-expand"></i>
-                  <h3>Built to scale</h3>
-                  <p>Architecture that grows with your users, data and ambitions.</p>
-               </div>
-               <div class="fh-why__item">
-                  <i class="bi bi-people"></i>
-                  <h3>True partnership</h3>
-                  <p>Transparent communication and long-term support after launch.</p>
-               </div>
-            </div>
+            <?php $whyItems = content_items('principle'); include APPROOT . '/views/inc/partials/_why_grid.php'; ?>
          </div>
       </section>
 

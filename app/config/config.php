@@ -45,16 +45,20 @@ defined('MY_EMAIL') || define('MY_EMAIL', '');
 defined('TELE_CHAT_ID') || define('TELE_CHAT_ID', '');
 defined('TELE_API_TOKEN') || define('TELE_API_TOKEN', '');
 
-// DATABASE PARAMS
-define('DB_HOST', 'localhost');
-define('DB_USER', 'root');
-define('DB_NAME', 'fabhub');
+// Definitions of everything editable in the admin panel
+require_once __DIR__ . '/content.php';
+
+// DATABASE PARAMS (override any of these in secrets.php on each server)
+defined('DB_HOST') || define('DB_HOST', 'localhost');
+defined('DB_USER') || define('DB_USER', 'root');
+defined('DB_NAME') || define('DB_NAME', 'fabhub');
 
 // SITE PARAMS
 // App root directory
 define('APPROOT', dirname(dirname(__FILE__)));
 // Url root / EXAMPLE: "https://github.com/FabulousThomas"
-define('URLROOT', 'http://localhost/fabhub');
+// Set SITE_URL in secrets.php on the live server, e.g. https://www.fabhub.com
+define('URLROOT', rtrim(defined('SITE_URL') ? SITE_URL : 'http://localhost/fabhub', '/'));
 // Site Name
 define('SITENAME', 'FABHUB ENTERPRISE LIMITED');
 // SITE LOGO
@@ -65,79 +69,15 @@ define('APPVERSION', '3.1.0');
 // Set to true (here or in secrets.php) if visitors should be able to create accounts.
 defined('ALLOW_REGISTRATION') || define('ALLOW_REGISTRATION', false);
 
-// DEFAULT HERO TEXT (used until it is changed in Admin > Settings)
-define('HERO_DEFAULTS', [
-   'hero_title' => 'AI-driven solutions',
-   'hero_subtitle' => 'for growing your business',
-]);
 
-// CHECK CONNECTION
-
-if (!$conn = mysqli_connect(DB_HOST, DB_USER, DB_PASS)) {
-   die('UNABLE TO COONECT');
-}
-
-// CREATE DATABASE AND TABLES
-if ($conn->query('CREATE DATABASE IF NOT EXISTS ' . DB_NAME)) {
-
-   $conn = mysqli_connect(DB_HOST, DB_USER, DB_PASS, DB_NAME);
-
-   $conn->query('CREATE TABLE IF NOT EXISTS `users` ( 
-      `id` INT NOT NULL AUTO_INCREMENT, 
-      `name` VARCHAR(255) NOT NULL, 
-      `username` VARCHAR(255) NOT NULL, 
-      `email` VARCHAR(255) NOT NULL, 
-      `role` VARCHAR(50) NOT NULL DEFAULT "customer", 
-      `password` VARCHAR(255) NOT NULL, 
-      `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, 
-      PRIMARY KEY (`id`)) ENGINE = InnoDB;');
-
-   // INQUIRY QUERY
-   $conn->query("CREATE TABLE IF NOT EXISTS `inquiry` (
-      `id` INT NOT NULL AUTO_INCREMENT , 
-      `name` VARCHAR(250) NOT NULL , 
-      `email` VARCHAR(250) NOT NULL , 
-      `phone` VARCHAR(25) NOT NULL , 
-      `category` TEXT NOT NULL , 
-      `status` INT NOT NULL DEFAULT '0', 
-      `invoice` VARCHAR(20) NOT NULL , 
-      `date` DATE NOT NULL DEFAULT CURRENT_TIMESTAMP , 
-      `message` TEXT NOT NULL , 
-      PRIMARY KEY (`id`)) ENGINE = InnoDB;");
-
-   // CONTACT QUERY
-   $conn->query("CREATE TABLE IF NOT EXISTS `contact` (
-      `id` INT NOT NULL AUTO_INCREMENT , 
-      `name` VARCHAR(250) NOT NULL , 
-      `email` VARCHAR(250) NOT NULL , 
-      `subject` TEXT NULL , 
-      `message` TEXT NOT NULL , 
-      `status` INT NOT NULL DEFAULT '0' , 
-      `invoice` VARCHAR(20) NOT NULL , 
-      `date` DATE NOT NULL DEFAULT CURRENT_TIMESTAMP , 
-      PRIMARY KEY (`id`)) ENGINE = InnoDB;");
-
-   $conn->query("CREATE TABLE IF NOT EXISTS `settings` (
-      `id` INT NOT NULL AUTO_INCREMENT,
-      `key` VARCHAR(50) NOT NULL,
-      `value` VARCHAR(500) NOT NULL,
-      `group` VARCHAR(500) NOT NULL,
-      `updated_at` DATE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      PRIMARY KEY (`id`)) ENGINE = InnoDB;");
-
-   $conn->query("CREATE TABLE IF NOT EXISTS `portfolio` (
-      `id` INT NOT NULL AUTO_INCREMENT,
-      `project` VARCHAR(50) NOT NULL,
-      `link` VARCHAR(100) NULL,
-      `info` VARCHAR(200) NULL,
-      `image` VARCHAR(100) NULL,
-      `updated_at` DATE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      PRIMARY KEY (`id`)) ENGINE = InnoDB;");
-
-   // RATE LIMITS (login lockout, form spam limits)
-   $conn->query("CREATE TABLE IF NOT EXISTS `rate_limits` (
-      `key` CHAR(64) NOT NULL,
-      `hits` INT NOT NULL DEFAULT 0,
-      `reset_at` INT NOT NULL,
-      PRIMARY KEY (`key`)) ENGINE = InnoDB;");
+// DATABASE SETUP
+// Tables are created by app/config/schema.php. It runs once per schema version (and again
+// whenever SCHEMA_VERSION is bumped), not on every request.
+define('SCHEMA_VERSION', 4);
+$schemaMarker = APPROOT . '/logs/schema-v' . SCHEMA_VERSION;
+if (!file_exists($schemaMarker)) {
+   require_once __DIR__ . '/schema.php';
+   if (fh_run_schema()) {
+      @file_put_contents($schemaMarker, date('c'));
+   }
 }

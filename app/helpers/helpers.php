@@ -64,6 +64,12 @@ function renderAlerts(): void
     $GLOBALS['fh_alerts'] = [];
 }
 
+// Escape for HTML output without double-escaping values that were stored escaped
+function e($value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8', false);
+}
+
 // Queue a toast to show on the next page (use before redirect())
 function flashToast(string $title, string $message, string $color = 'dark'): void
 {
@@ -349,4 +355,148 @@ function random_num($length)
         $number .= rand(2, 9);
     }
     return $number;
+}
+
+/*
+ * EDITABLE CONTENT (see app/config/content.php)
+ */
+
+// All saved settings as [key => value], loaded once per request
+function settings_all(bool $refresh = false): array
+{
+    static $cache = null;
+    if ($cache === null || $refresh) {
+        $cache = [];
+        $db = rateLimitDb();
+        $db->query('SELECT `key`, `value` FROM `settings`');
+        foreach ($db->resultSet() as $row) {
+            $cache[$row->key] = $row->value;
+        }
+    }
+    return $cache;
+}
+
+// Default value of a setting from the definitions
+function setting_default(string $key): string
+{
+    foreach (fh_site_settings() as $group) {
+        if (isset($group['fields'][$key])) {
+            return (string) ($group['fields'][$key]['default'] ?? '');
+        }
+    }
+    return '';
+}
+
+// A setting's current value: saved value, else its default
+function setting(string $key): string
+{
+    $all = settings_all();
+    return array_key_exists($key, $all) ? (string) $all[$key] : setting_default($key);
+}
+
+// True when a checkbox setting (e.g. show_faq) is on
+function setting_on(string $key): bool
+{
+    return setting($key) === '1';
+}
+
+// Items of a content type as arrays (fields + id/visible/sort_order), in display order
+function content_items(string $type, bool $includeHidden = false): array
+{
+    static $cache = [];
+    $cacheKey = $type . ($includeHidden ? ':all' : '');
+    if (!isset($cache[$cacheKey])) {
+        $db = rateLimitDb();
+        $db->query('SELECT * FROM `content_items` WHERE `type` = :t' . ($includeHidden ? '' : ' AND `visible` = 1') . ' ORDER BY `sort_order`, `id`');
+        $db->bind(':t', $type);
+        $cache[$cacheKey] = array_map(function ($row) {
+            $data = json_decode($row->data, true) ?: [];
+            return $data + ['id' => (int) $row->id, 'visible' => (int) $row->visible, 'sort_order' => (int) $row->sort_order];
+        }, $db->resultSet());
+    }
+    return $cache[$cacheKey];
+}
+
+// tel: link for a displayed phone number (keeps only digits and a leading +)
+function tel_href(string $phone): string
+{
+    return 'tel:' . preg_replace('/(?!^\+)[^0-9]/', '', trim(html_entity_decode($phone)));
+}
+
+// URL for a stored image path (relative to public/assets/img)
+function img_url(string $path): string
+{
+    return URLROOT . '/assets/img/' . ltrim($path, '/');
+}
+
+// Bootstrap Icons class from user input; anything unexpected falls back to a safe default
+function icon_class(?string $icon, string $fallback = 'bi-circle'): string
+{
+    $icon = trim((string) $icon);
+    if ($icon !== '' && strpos($icon, 'bi-') !== 0) {
+        $icon = 'bi-' . $icon;
+    }
+    return preg_match('/^bi-[a-z0-9-]+$/', $icon) ? $icon : $fallback;
+}
+
+/*
+ * Save an uploaded image safely: checks it really is an image (PNG, JPEG, WebP or GIF,
+ * up to 5 MB), re-encodes it as WebP (max 1600px wide) under public/assets/img/uploads/<folder>/
+ * with a random name, and returns the stored path (relative to assets/img).
+ * Returns null when no file was sent; throws RuntimeException with a friendly message on bad files.
+ */
+function save_uploaded_image(string $field, string $folder): ?string
+{
+    $file = $_FILES[$field] ?? null;
+    if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+    if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+        throw new RuntimeException('The image could not be uploaded. Please try again.');
+    }
+    if ($file['size'] > 5 * 1024 * 1024) {
+        throw new RuntimeException('The image is too large. The maximum is 5 MB.');
+    }
+    $info = @getimagesize($file['tmp_name']);
+    $loaders = [IMAGETYPE_PNG => 'imagecreatefrompng', IMAGETYPE_JPEG => 'imagecreatefromjpeg', IMAGETYPE_WEBP => 'imagecreatefromwebp', IMAGETYPE_GIF => 'imagecreatefromgif'];
+    if (!$info || !isset($loaders[$info[2]])) {
+        throw new RuntimeException('Please upload a PNG, JPG, WebP or GIF image.');
+    }
+    $src = @$loaders[$info[2]]($file['tmp_name']);
+    if (!$src) {
+        throw new RuntimeException('That image file appears to be damaged.');
+    }
+
+    $w = imagesx($src);
+    $h = imagesy($src);
+    $nw = min($w, 1600);
+    $nh = (int) round($h * $nw / $w);
+    $dst = imagecreatetruecolor($nw, $nh);
+    imagealphablending($dst, false);
+    imagesavealpha($dst, true);
+    imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+
+    $folder = preg_replace('/[^a-z0-9_-]/', '', strtolower($folder)) ?: 'misc';
+    $dir = dirname(APPROOT) . '/public/assets/img/uploads/' . $folder;
+    if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
+        throw new RuntimeException('The upload folder could not be created.');
+    }
+    $name = bin2hex(random_bytes(8)) . '.webp';
+    if (!imagewebp($dst, $dir . '/' . $name, 82)) {
+        throw new RuntimeException('The image could not be saved.');
+    }
+    return 'uploads/' . $folder . '/' . $name;
+}
+
+// Unhandled enquiries and messages, for the admin sidebar badges (cached per request)
+function admin_new_counts(): array
+{
+    static $counts = null;
+    if ($counts === null) {
+        $db = rateLimitDb();
+        $db->query("SELECT (SELECT COUNT(*) FROM `inquiry` WHERE `status` = 0) AS enquiries, (SELECT COUNT(*) FROM `contact` WHERE `status` = 0) AS messages");
+        $row = $db->singleSet();
+        $counts = ['enquiries' => (int) $row->enquiries, 'messages' => (int) $row->messages];
+    }
+    return $counts;
 }

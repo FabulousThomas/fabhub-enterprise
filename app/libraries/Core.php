@@ -61,7 +61,7 @@ class Core
 
    private function isValidName($name)
    {
-      return preg_match('/^[a-zA-Z0-9_]+$/', $name);
+      return preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/', $name);
    }
 
    public function getUrl()
