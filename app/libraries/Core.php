@@ -21,7 +21,10 @@ class Core
 
       if ($url) {
          // Validate and load controller
-         if (isset($url[0]) && $this->isValidName($url[0])) {
+         if (isset($url[0]) && $url[0] !== '') {
+            if (!$this->isValidName($url[0])) {
+               throw new Exception("Invalid controller name: " . $url[0]);
+            }
             $controllerFile = APPROOT . '/controllers/' . ucwords($url[0]) . '.php';
             if (file_exists($controllerFile)) {
                $this->currentController = ucwords($url[0]);
@@ -37,7 +40,10 @@ class Core
       $this->currentController = new $this->currentController;
 
       // Validate and set method
-      if ($url && isset($url[1]) && $this->isValidName($url[1])) {
+      if ($url && isset($url[1]) && $url[1] !== '') {
+         if (!$this->isValidName($url[1])) {
+            throw new Exception("Invalid method name: " . $url[1]);
+         }
          if (method_exists($this->currentController, $url[1])) {
             $this->currentMethod = $url[1];
             unset($url[1]);

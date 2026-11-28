@@ -1,20 +1,12 @@
 <!-- Vendor JS Files -->
-<script src="<?= URLROOT ?>/assets/vendor/jquery/jquery3.7.1.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
     integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
     crossorigin="anonymous"></script>
-<!-- <script src="<?= URLROOT ?>/assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script> -->
-<!-- <script src="<?= URLROOT ?>/assets/vendor/php-email-form/validate.js"></script> -->
 <script src="<?= URLROOT ?>/assets/vendor/aos/aos.js"></script>
 <script src="<?= URLROOT ?>/assets/vendor/glightbox/js/glightbox.min.js"></script>
-<script src="<?= URLROOT ?>/assets/vendor/purecounter/purecounter_vanilla.js"></script>
-<script src="<?= URLROOT ?>/assets/vendor/imagesloaded/imagesloaded.pkgd.min.js"></script>
-<script src="<?= URLROOT ?>/assets/vendor/isotope-layout/isotope.pkgd.min.js"></script>
-<script src="<?= URLROOT ?>/assets/vendor/swiper/swiper-bundle.min.js"></script>
-<script src="<?= URLROOT ?>/assets/vendor/owlcarousel/owl.carousel.min.js"></script>
 
 <!-- Main JS File -->
-<script src="<?= URLROOT ?>/assets/js/main.js"></script>
+<script src="<?= URLROOT ?>/assets/js/main.js?v=<?= @filemtime(dirname(APPROOT) . '/public/assets/js/main.js') ?>"></script>
 
 <script>
     // --- Reveal on Scroll Logic ---

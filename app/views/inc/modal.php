@@ -9,7 +9,8 @@
             <div class="modal-body py-4">
                 <h2 class="text-center">Let's Collaborate</h2>
                 <p class="text-center text-capitalize mb-3">Consult us Today for Personalized Guidance and Solutions</p>
-                <form method="POST" class="">
+                <!-- Always post to the home page, which is where enquiries are handled -->
+                <form method="POST" action="<?= URLROOT ?>/" class="">
                     <?php csrf_input(); ?>
                     <div class="row">
                         <div class="col-lg-6 col-md-12 form-group mb-3">

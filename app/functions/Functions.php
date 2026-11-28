@@ -41,11 +41,12 @@ class Functions extends Controller
       // Your code goes here to process the inquiry form submission.
       if ($this->pageModel->insert($query, $this->data)) {
          $this->getEnquiry();
-         // Your code goes here to display the success message after sending the inquiry.
-         alert('message', 'Your Enquiry was sent!');
+         // Redirect after a successful POST so refreshing the page doesn't send it again
+         flashToast('Thank you', 'Your enquiry was sent. We will be in touch soon.', 'success');
+         redirect('');
       } else {
          // Your code goes here to display any error messages if the form submission fails.
-         alert('error', 'Failed to send your Enquiry!');
+         alert('Error', 'Failed to send your enquiry, please try again', 'danger');
       }
    }
 
@@ -107,11 +108,12 @@ class Functions extends Controller
       // Your code goes here to process the inquiry form submission.
       if ($this->pageModel->insert($query, $this->data)) {
          $this->getMessage();
-         // Your code goes here to display the success message after sending the inquiry.
-         alert('message', 'Your Message was sent!');
+         // Redirect after a successful POST so refreshing the page doesn't send it again
+         flashToast('Thank you', 'Your message was sent. We will reply soon.', 'success');
+         redirect('#contact');
       } else {
          // Your code goes here to display any error messages if the form submission fails.
-         alert('error', 'Failed to send your Message!');
+         alert('Error', 'Failed to send your message, please try again', 'danger');
       }
    }
 

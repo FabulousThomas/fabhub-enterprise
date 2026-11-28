@@ -104,7 +104,7 @@
   /**
    * Initiate Pure Counter
    */
-  new PureCounter();
+  if (typeof PureCounter === 'function') new PureCounter();
 
   /**
    * Frequently Asked Questions Toggle
@@ -118,7 +118,7 @@
   /**
    * Init isotope layout and filters
    */
-  document.querySelectorAll('.isotope-layout').forEach(function (isotopeItem) {
+  if (typeof Isotope === 'function') document.querySelectorAll('.isotope-layout').forEach(function (isotopeItem) {
     let layout = isotopeItem.getAttribute('data-layout') ?? 'masonry';
     let filter = isotopeItem.getAttribute('data-default-filter') ?? '*';
     let sort = isotopeItem.getAttribute('data-sort') ?? 'original-order';
@@ -152,6 +152,7 @@
    * Init swiper sliders
    */
   function initSwiper() {
+    if (typeof Swiper !== 'function') return;
     document.querySelectorAll(".init-swiper").forEach(function (swiperElement) {
       let config = JSON.parse(
         swiperElement.querySelector(".swiper-config").innerHTML.trim()
@@ -209,46 +210,10 @@
 
 })();
 
-(function ($) {
-  "use strict";
-
-  // Smooth scroll for links with hashes
-  $('a[href*="#"]:not([href="#"])').on('click', function (e) {
-    if (location.pathname.replace(/^\//, '') === this.pathname.replace(/^\//, '') && location.hostname === this.hostname) {
-      let target = $(this.hash);
-      target = target.length ? target : $('[name=' + this.hash.slice(1) + ']');
-      if (target.length) {
-        e.preventDefault();
-        $('html, body').animate({
-          scrollTop: target.offset().top
-        }, 500, function () {
-          window.location.hash = target[0].id;
-        });
-      }
-    }
+// Show any Bootstrap toasts rendered by the server (alerts after form submits)
+document.addEventListener('DOMContentLoaded', function () {
+  if (!window.bootstrap) return;
+  document.querySelectorAll('.toast').forEach(function (el) {
+    bootstrap.Toast.getOrCreateInstance(el).show();
   });
-
-  // Services carousel
-  $(".services-carousel").owlCarousel({
-    autoplay: true,
-    dots: true,
-    loop: true,
-    responsive: {
-      0: {
-        items: 1
-      },
-      768: {
-        items: 2
-      },
-      900: {
-        items: 2
-      }
-    }
-  });
-
-})(jQuery);
-
-$(document).ready(function () {
-
-  $('.toast').toast('show');
 });

@@ -55,6 +55,22 @@ function alert($type = NULL, $message = NULL, $textColor = 'dark')
    alert;
 }
 
+// Queue a toast to show on the next page (use before redirect())
+function flashToast(string $title, string $message, string $color = 'dark'): void
+{
+    $_SESSION['flash_toast'] = [$title, $message, $color];
+}
+
+// Show and clear a queued toast
+function showFlashToast(): void
+{
+    if (!empty($_SESSION['flash_toast'])) {
+        [$title, $message, $color] = $_SESSION['flash_toast'];
+        unset($_SESSION['flash_toast']);
+        alert(htmlspecialchars($title), htmlspecialchars($message), $color);
+    }
+}
+
 /**
  * Check if the user is logged in
  *
