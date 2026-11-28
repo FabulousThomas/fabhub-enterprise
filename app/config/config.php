@@ -44,6 +44,16 @@ defined('DB_PASS') || define('DB_PASS', '');
 defined('MY_EMAIL') || define('MY_EMAIL', '');
 defined('TELE_CHAT_ID') || define('TELE_CHAT_ID', '');
 defined('TELE_API_TOKEN') || define('TELE_API_TOKEN', '');
+// Email notification defaults (set real values in secrets.php)
+defined('MAIL_HOST') || define('MAIL_HOST', '');
+defined('MAIL_PORT') || define('MAIL_PORT', 587);
+defined('MAIL_ENCRYPTION') || define('MAIL_ENCRYPTION', 'tls');
+defined('MAIL_USERNAME') || define('MAIL_USERNAME', '');
+defined('MAIL_PASSWORD') || define('MAIL_PASSWORD', '');
+defined('MAIL_FROM') || define('MAIL_FROM', '');
+defined('MAIL_FROM_NAME') || define('MAIL_FROM_NAME', 'Website');
+defined('NOTIFY_EMAIL') || define('NOTIFY_EMAIL', '');
+defined('MAIL_SEND_RECEIPT') || define('MAIL_SEND_RECEIPT', true);
 
 // Definitions of everything editable in the admin panel
 require_once __DIR__ . '/content.php';
@@ -73,7 +83,7 @@ defined('ALLOW_REGISTRATION') || define('ALLOW_REGISTRATION', false);
 // DATABASE SETUP
 // Tables are created by app/config/schema.php. It runs once per schema version (and again
 // whenever SCHEMA_VERSION is bumped), not on every request.
-define('SCHEMA_VERSION', 5);
+define('SCHEMA_VERSION', 6);
 $schemaMarker = APPROOT . '/logs/schema-v' . SCHEMA_VERSION;
 if (!file_exists($schemaMarker)) {
    require_once __DIR__ . '/schema.php';

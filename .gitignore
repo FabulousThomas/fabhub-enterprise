@@ -9,3 +9,6 @@ app/logs/schema-v*
 # Images uploaded through the admin panel
 public/assets/img/uploads/*
 !public/assets/img/uploads/.htaccess
+
+# Encryption key for secrets saved in the admin panel (see app_key() in helpers.php)
+app/config/app_key.php

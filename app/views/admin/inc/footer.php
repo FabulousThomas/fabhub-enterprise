@@ -73,6 +73,27 @@
    });
    boxes.forEach(function (b) { b.addEventListener('change', refreshBulk); });
 
+   // "Clear selection" in the bulk bar, and Escape does the same while rows are selected
+   function clearSelection() {
+      boxes.forEach(function (b) { b.checked = false; });
+      if (all) all.checked = false;
+      refreshBulk();
+   }
+   var clearBtn = document.querySelector('[data-bulk-clear]');
+   if (clearBtn) clearBtn.addEventListener('click', clearSelection);
+   document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && bar && !bar.hidden && !document.querySelector('.modal.show')) clearSelection();
+   });
+
+   // Prevent double-sending: disable the button and show "Sending…" once a send form is submitted
+   document.querySelectorAll('button[data-sending-label]').forEach(function (btn) {
+      var form = btn.closest('form');
+      if (!form) return;
+      form.addEventListener('submit', function () {
+         setTimeout(function () { btn.disabled = true; btn.textContent = btn.getAttribute('data-sending-label'); }, 0);
+      });
+   });
+
    // Confirm before bulk delete
    document.querySelectorAll('[data-bulk-form]').forEach(function (form) {
       form.addEventListener('submit', function (e) {

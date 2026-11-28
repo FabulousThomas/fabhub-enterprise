@@ -82,6 +82,12 @@ class Common
         );
     }
 
+    // ID of the row inserted last on this connection
+    public function lastInsertId()
+    {
+        return (int) $this->db->lastInsertId();
+    }
+
     // DELETE
     public function delete($query, $params = [])
     {

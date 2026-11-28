@@ -519,3 +519,100 @@ function paragraphs(string $text): array
 {
     return array_values(array_filter(array_map('trim', preg_split('/\R\s*\R/', $text)), 'strlen'));
 }
+
+// Write a line to the site's own log (app/logs/error.log)
+function app_log(string $message): void
+{
+    $file = defined('LOG_FILE') ? LOG_FILE : APPROOT . '/logs/error.log';
+    @error_log('[' . date('Y-m-d H:i:s') . '] ' . $message . PHP_EOL, 3, $file);
+}
+
+/*
+ * ENCRYPTED SETTINGS (SMTP password, Telegram token)
+ * Values are encrypted with AES-256-GCM before they go into the database. The key is
+ * APP_KEY from secrets.php if set, otherwise app/config/app_key.php (created automatically,
+ * ignored by git). Keep that file when moving servers, or re-enter the secrets afterwards.
+ */
+function app_key(): string
+{
+    static $key = null;
+    if ($key !== null) {
+        return $key;
+    }
+    if (defined('APP_KEY') && APP_KEY !== '') {
+        return $key = hash('sha256', APP_KEY, true);
+    }
+    $file = APPROOT . '/config/app_key.php';
+    if (is_file($file)) {
+        $stored = include $file;
+        if (is_string($stored) && strlen(base64_decode($stored, true) ?: '') === 32) {
+            return $key = base64_decode($stored);
+        }
+    }
+    $raw = random_bytes(32);
+    $php = "<?php\n// Encryption key for secrets saved in the admin panel. Keep it private, keep it with the site.\n"
+        . "// Losing it means re-entering the SMTP password and Telegram token in the dashboard.\n"
+        . 'return ' . var_export(base64_encode($raw), true) . ";\n";
+    if (@file_put_contents($file, $php, LOCK_EX) === false) {
+        throw new RuntimeException('Could not create app/config/app_key.php. Set APP_KEY in secrets.php instead.');
+    }
+    @chmod($file, 0600);
+    return $key = $raw;
+}
+
+function secret_encrypt(string $plain): string
+{
+    $iv = random_bytes(12);
+    $tag = '';
+    $cipher = openssl_encrypt($plain, 'aes-256-gcm', app_key(), OPENSSL_RAW_DATA, $iv, $tag);
+    return 'enc:v1:' . base64_encode($iv . $tag . $cipher);
+}
+
+// Returns the decrypted value, or '' if it can't be decrypted (e.g. the key changed)
+function secret_decrypt(string $stored): string
+{
+    if (strpos($stored, 'enc:v1:') !== 0) {
+        return '';
+    }
+    $raw = base64_decode(substr($stored, 7), true);
+    if ($raw === false || strlen($raw) < 29) {
+        return '';
+    }
+    $plain = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', app_key(), OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16));
+    return $plain === false ? '' : $plain;
+}
+
+/*
+ * Notification settings: the value saved in the dashboard wins; otherwise the constant
+ * from secrets.php is used (so existing setups keep working).
+ */
+function notify_setting(string $key): string
+{
+    static $map = [
+        'mail_host' => 'MAIL_HOST', 'mail_port' => 'MAIL_PORT', 'mail_encryption' => 'MAIL_ENCRYPTION',
+        'mail_username' => 'MAIL_USERNAME', 'mail_password' => 'MAIL_PASSWORD', 'mail_from' => 'MAIL_FROM',
+        'mail_from_name' => 'MAIL_FROM_NAME', 'notify_email' => 'NOTIFY_EMAIL', 'mail_send_receipt' => 'MAIL_SEND_RECEIPT',
+        'telegram_token' => 'TELE_API_TOKEN', 'telegram_chat_id' => 'TELE_CHAT_ID',
+    ];
+    $all = settings_all();
+    if (array_key_exists($key, $all) && $all[$key] !== '') {
+        $value = (string) $all[$key];
+        return strpos($value, 'enc:v1:') === 0 ? secret_decrypt($value) : $value;
+    }
+    $const = $map[$key] ?? '';
+    if ($const !== '' && defined($const)) {
+        $v = constant($const);
+        return is_bool($v) ? ($v ? '1' : '0') : (string) $v;
+    }
+    return '';
+}
+
+// Where a notification setting currently comes from: 'dashboard', 'secrets' or ''
+function notify_setting_source(string $key): string
+{
+    $all = settings_all();
+    if (array_key_exists($key, $all) && $all[$key] !== '') {
+        return 'dashboard';
+    }
+    return notify_setting($key) !== '' ? 'secrets' : '';
+}

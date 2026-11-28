@@ -88,6 +88,25 @@ function fh_site_settings(): array
                 'show_contact' => ['label' => 'Contact', 'type' => 'checkbox', 'default' => '1'],
             ],
         ],
+        'notifications' => [
+            'label' => 'Notifications',
+            'intro' => 'How you hear about new enquiries and messages, and the account used to send email from the dashboard.',
+            // Sub-headings shown above these fields
+            'sections' => ['mail_host' => 'Email account (SMTP)', 'notify_email' => 'Who gets notified', 'telegram_token' => 'Telegram'],
+            'fields' => [
+                'mail_host' => ['label' => 'SMTP server', 'type' => 'text', 'default' => '', 'help' => 'e.g. mail.yourdomain.com, smtp.zoho.com, smtp-relay.brevo.com or smtp.gmail.com. Leave empty to turn email off.'],
+                'mail_port' => ['label' => 'Port', 'type' => 'number', 'default' => '587', 'min' => 1, 'max' => 65535, 'help' => 'Usually 587 (TLS) or 465 (SSL).'],
+                'mail_encryption' => ['label' => 'Encryption', 'type' => 'select', 'default' => 'tls', 'options' => ['tls' => 'TLS (port 587)', 'ssl' => 'SSL (port 465)', 'none' => 'None (not recommended)']],
+                'mail_username' => ['label' => 'SMTP username', 'type' => 'text', 'default' => '', 'help' => 'Usually your full email address.'],
+                'mail_password' => ['label' => 'SMTP password', 'type' => 'secret', 'default' => '', 'help' => 'Stored encrypted. For Gmail use an app password, not your normal password.'],
+                'mail_from' => ['label' => 'Send from address', 'type' => 'email', 'default' => '', 'help' => 'Often must be the same as the username. Empty = use the username.'],
+                'mail_from_name' => ['label' => 'Send from name', 'type' => 'text', 'default' => 'FABHUB Website'],
+                'notify_email' => ['label' => 'Send new leads to', 'type' => 'emails', 'default' => '', 'help' => 'One or more addresses, separated by commas.'],
+                'mail_send_receipt' => ['label' => 'Email visitors a "we received your message" receipt', 'type' => 'checkbox', 'default' => '1'],
+                'telegram_token' => ['label' => 'Telegram bot token', 'type' => 'secret', 'default' => '', 'pattern' => '/^\d{5,}:[A-Za-z0-9_-]{20,}$/', 'pattern_error' => "That doesn't look like a bot token (it looks like 123456789:ABC…).", 'help' => 'From @BotFather. Stored encrypted. Leave empty to turn Telegram off.'],
+                'telegram_chat_id' => ['label' => 'Telegram chat ID', 'type' => 'text', 'default' => '', 'pattern' => '/^-?\d{3,20}$/', 'pattern_error' => 'A chat ID is a number (group IDs start with -).'],
+            ],
+        ],
         'seo' => [
             'label' => 'Search & sharing',
             'intro' => 'How pages appear in Google results and when links are shared on WhatsApp, LinkedIn, X, etc.',

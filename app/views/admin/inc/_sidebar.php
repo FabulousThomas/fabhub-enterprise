@@ -26,6 +26,7 @@ $navLink = function ($path, $icon, $label, $badge = 0) use ($adminPath) {
       <div class="fh-side__label">Inbox</div>
       <?php $navLink('enquiries', 'bi-file-earmark-text', 'Enquiries', $counts['enquiries']); ?>
       <?php $navLink('messages', 'bi-envelope', 'Messages', $counts['messages']); ?>
+      <?php $navLink('compose', 'bi-send', 'Send an email'); ?>
 
       <div class="fh-side__label">Content</div>
       <?php $navLink('site/home', 'bi-house', 'Home page'); ?>
@@ -44,6 +45,7 @@ $navLink = function ($path, $icon, $label, $badge = 0) use ($adminPath) {
       <?php $navLink('site/contact', 'bi-telephone', 'Contact & social'); ?>
       <?php $navLink('site/sections', 'bi-toggles', 'Sections'); ?>
       <?php $navLink('site/seo', 'bi-search', 'Search & sharing'); ?>
+      <?php $navLink('site/notifications', 'bi-bell', 'Notifications'); ?>
 
       <div class="fh-side__label">Account</div>
       <?php $navLink('account', 'bi-key', 'My password'); ?>

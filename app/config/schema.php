@@ -95,6 +95,23 @@ function fh_run_schema(): bool
       }
    }
 
+   // EMAILS SENT FROM THE ADMIN PANEL (replies to enquiries/messages, and new emails)
+   // item_type is 'enquiries' or 'messages' for replies, '' for emails composed from scratch.
+   $conn->query("CREATE TABLE IF NOT EXISTS `sent_emails` (
+      `id` INT NOT NULL AUTO_INCREMENT,
+      `item_type` VARCHAR(20) NOT NULL DEFAULT '',
+      `item_id` INT NOT NULL DEFAULT 0,
+      `to_email` VARCHAR(255) NOT NULL,
+      `to_name` VARCHAR(255) NOT NULL DEFAULT '',
+      `subject` VARCHAR(255) NOT NULL,
+      `body` TEXT NOT NULL,
+      `sent_by` VARCHAR(255) NOT NULL DEFAULT '',
+      `status` VARCHAR(10) NOT NULL DEFAULT 'sent',
+      `error` VARCHAR(500) NOT NULL DEFAULT '',
+      `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`),
+      KEY `item` (`item_type`, `item_id`)) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;");
+
    // EDITABLE CONTENT (portfolio, FAQ, services, ...). `data` holds the item's fields as JSON.
    $conn->query("CREATE TABLE IF NOT EXISTS `content_items` (
       `id` INT NOT NULL AUTO_INCREMENT,

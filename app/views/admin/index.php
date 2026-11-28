@@ -21,6 +21,25 @@ $newTotal = $st['newEnquiries'] + $st['newMessages'];
             </p>
         </div>
 
+        <div class="fh-mailbox bg-light rounded p-3 mb-4 d-flex flex-wrap align-items-center gap-3">
+            <i class="bi <?= Notifier::emailConfigured() ? 'bi-envelope-check text-success' : 'bi-envelope-exclamation text-warning' ?> fs-4"></i>
+            <div class="flex-grow-1">
+                <?php if (Notifier::emailConfigured()): ?>
+                    <strong class="d-block">Email notifications are on</strong>
+                    <small class="text-muted">New enquiries and messages are emailed to your team<?= notify_setting('mail_send_receipt') === '1' ? ', and visitors get a receipt' : '' ?>.</small>
+                <?php else: ?>
+                    <strong class="d-block">Email notifications are off</strong>
+                    <small class="text-muted">Add your SMTP details under <a href="<?= URLROOT ?>/admin/site/notifications">Site › Notifications</a> to get new leads by email.</small>
+                <?php endif; ?>
+            </div>
+            <?php if (Notifier::emailConfigured()): ?>
+                <form method="POST" action="<?= URLROOT ?>/admin/testemail" class="m-0">
+                    <?php csrf_input(); ?>
+                    <button type="submit" class="btn btn-sm btn-outline-dark"><i class="bi bi-send me-1"></i>Send test email</button>
+                </form>
+            <?php endif; ?>
+        </div>
+
         <div class="row g-3 mb-4">
             <?php
             $cards = [
@@ -45,6 +64,7 @@ $newTotal = $st['newEnquiries'] + $st['newMessages'];
         <div class="bg-light rounded p-4 mb-4">
             <h6 class="mb-3">Quick actions</h6>
             <div class="fh-quick">
+                <a href="<?= URLROOT ?>/admin/compose"><i class="bi bi-send"></i>Send an email</a>
                 <a href="<?= URLROOT ?>/admin/content/portfolio/new"><i class="bi bi-plus-circle"></i>Add a project</a>
                 <a href="<?= URLROOT ?>/admin/content/faq/new"><i class="bi bi-question-circle"></i>Add an FAQ</a>
                 <a href="<?= URLROOT ?>/admin/site/home"><i class="bi bi-house"></i>Edit home page</a>

@@ -77,48 +77,22 @@ class Functions extends Controller
       }
    }
 
-   // === SEND INQUIRY MAIL ===
+   // === NOTIFY ABOUT A NEW ENQUIRY (email, receipt, Telegram; see app/libraries/Notifier.php) ===
    public function getEnquiry()
    {
-
-      $ip = getVisitorIpAddress();
-
-      $_date = date("Y-m-d h:i:sA");
-      $_cip = $ip;
-      $_name = $this->formData['name'];
-      $_email = $this->formData['email'];
-      $_phone = $this->formData['phone'];
-      $_category = $this->formData['category'] ?? '';
-      $_budget = $this->formData['budget'] ?? '';
-      $_timeline = $this->formData['timeline'] ?? '';
-      $_message = $this->formData['message'];
-
-      // SENDS MESSAGE TO TELEGRAM BOT
-      $apiToken = TELE_API_TOKEN;
-      $data = [
-         'chat_id' => TELE_CHAT_ID,
-         'text' => "---YOU HAVE AN INQUIRY---" . PHP_EOL . "Date: $_date" . PHP_EOL . "Client IP: $_cip" . PHP_EOL . "Name: $_name" . PHP_EOL . "Email: $_email" . PHP_EOL . "Phone: $_phone" . PHP_EOL . "Category: $_category" . PHP_EOL . "Budget: $_budget" . PHP_EOL . "Timeline: $_timeline" . PHP_EOL . "Message: $_message" . PHP_EOL . "-------------------------------------------" . PHP_EOL,
-      ];
-
-      $this->sendTelegram($apiToken, $data);
-
-      // SEND MAIL
-      $toEmail = MY_EMAIL;
-      $subject = 'CONGRATS';
-      $body = "<h4>---YOU HAVE AN INQUIRY---</h4>
-      <p class='m-0'>Date: $_date</p>
-      <p class='m-0'>Client IP: $_cip</p>
-      <p class='m-0'>Name: $_name</p>
-      <p class='m-0'>Email: $_email</p>
-      <p class='m-0'>Phone: $_phone</p>
-      <p class='m-0'>Category: $_category</p>
-      <p>Message: $_message</p>
-      <h4>-----------------------------------</h4>";
-      $headers = "MIME-Version: 1.0" . "\r\n";
-      $headers .= "Content-Type:text/html;charset=UTF-8" . "\r\n";
-
-      // mail($toEmail, $subject, $body, $headers);
-      // $this->sendEnquiryMail();
+      $id = $this->pageModel->lastInsertId();
+      Notifier::newLead('enquiry', [
+         'name' => $this->formData['name'],
+         'email' => $this->formData['email'],
+         'reference' => $this->data[':invoice'],
+         'fields' => [
+            'Phone' => $this->formData['phone'] ?? '',
+            'Service' => $this->formData['category'] ?? '',
+            'Budget' => $this->formData['budget'] ?? '',
+            'Timeline' => $this->formData['timeline'] ?? '',
+         ],
+         'message' => $this->formData['message'],
+      ], URLROOT . '/admin/item/enquiries/' . $id);
    }
 
    // === CONTACT ===
@@ -146,68 +120,16 @@ class Functions extends Controller
       }
    }
 
-   // === SEND CONTACT MAIL ===
+   // === NOTIFY ABOUT A NEW CONTACT MESSAGE ===
    public function getMessage()
    {
-
-      $ip = getVisitorIpAddress();
-
-      $_date = date("Y-m-d h:i:sA");
-      $_cip = $ip;
-      $_name = $this->formData['name'];
-      $_email = $this->formData['email'];
-      $_subject = $this->formData['subject'];
-      $_message = $this->formData['message'];
-
-      // SENDS MESSAGE TO TELEGRAM BOT
-      $apiToken = TELE_API_TOKEN;
-      $data = [
-         'chat_id' => TELE_CHAT_ID,
-         'text' => "----YOU HAVE A MESSAGE----" . PHP_EOL . "Date: $_date" . PHP_EOL . PHP_EOL . "Client IP: $_cip" . PHP_EOL . "Name: $_name" . PHP_EOL . "Email: $_email" . PHP_EOL . "Subject: $_subject" . PHP_EOL . "Message: $_message" . PHP_EOL . "-------------------------------------------" . PHP_EOL,
-      ];
-
-      $this->sendTelegram($apiToken, $data);
-
-      // SEND MAIL
-      $toEmail = MY_EMAIL;
-      $subject = $_subject;
-      $body = "<h4>----YOU HAVE A MESSAGE----</h4>
-      <p class='m-0'>Date: $_date</p>
-      <p class='m-0'>Client IP: $_cip</p>
-      <p class='m-0'>Email: $_email</p>
-      <p class='m-0'>Name: $_name</p>
-      <p class='m-0'>Subject: $_subject</p>
-      <p>Message: $_message</p>
-      <h4>-----------------------------------</h4>";
-      $headers = "MIME-Version: 1.0" . "\r\n";
-      $headers .= "Content-Type:text/html;charset=UTF-8" . "\r\n";
-
-      // mail($toEmail, $subject, $body, $headers);
-      // $this->sendContactdMail();
-   }
-
-   // === TELEGRAM NOTIFICATION ===
-   // Skipped when no token is configured; a slow or failing Telegram never blocks the form.
-   private function sendTelegram($apiToken, array $data)
-   {
-      if (empty($apiToken) || empty($data['chat_id'])) {
-         return false;
-      }
-
-      $context = stream_context_create([
-         'http' => [
-            'method' => 'POST',
-            'header' => "Content-Type: application/x-www-form-urlencoded
-",
-            'content' => http_build_query($data),
-            'timeout' => 5,
-         ],
-      ]);
-
-      $response = @file_get_contents("https://api.telegram.org/bot$apiToken/sendMessage", false, $context);
-      if ($response === false) {
-         error_log('Telegram notification failed');
-      }
-      return $response !== false;
+      $id = $this->pageModel->lastInsertId();
+      Notifier::newLead('message', [
+         'name' => $this->formData['name'],
+         'email' => $this->formData['email'],
+         'reference' => $this->data[':invoice'],
+         'fields' => ['Subject' => $this->formData['subject'] ?? ''],
+         'message' => $this->formData['message'],
+      ], URLROOT . '/admin/item/messages/' . $id);
    }
 }

@@ -68,6 +68,7 @@ $to = min($data['total'], $data['page'] * 20);
                     <button type="submit" name="op" value="handled" class="btn btn-sm btn-outline-light"><i class="bi bi-check-lg me-1"></i>Mark handled</button>
                     <button type="submit" name="op" value="reopen" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-counterclockwise me-1"></i>Mark new</button>
                     <button type="submit" name="op" value="delete" class="btn btn-sm btn-outline-light btn-danger-soft"><i class="bi bi-trash me-1"></i>Delete</button>
+                    <button type="button" class="btn btn-sm btn-link text-white-50 px-2" data-bulk-clear aria-label="Clear selection" title="Clear selection"><i class="bi bi-x-lg"></i></button>
                 </div>
             </form>
 

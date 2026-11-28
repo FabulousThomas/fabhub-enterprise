@@ -148,6 +148,7 @@ class Admin extends Controller
 
         if ($op === 'delete') {
             $this->commonModel->delete("DELETE FROM `{$cfg['table']}` WHERE `id` IN ($in)", $params);
+            $this->commonModel->delete("DELETE FROM `sent_emails` WHERE `item_type` = :t AND `item_id` IN ($in)", $params + [':t' => $type]);
             flashToast('Deleted', "$n $noun deleted.", 'success');
         } else {
             $params[':s'] = $op === 'handled' ? 1 : 0;
@@ -169,10 +170,19 @@ class Admin extends Controller
             throw new Exception('Inbox item not found');
         }
 
+        // A reply that failed to send is kept so it can be retried without retyping
+        $draft = $_SESSION['email_draft'] ?? null;
+        unset($_SESSION['email_draft']);
+
         $this->view('admin/item', [
             'title' => $cfg['single'] . ' ' . $item->invoice,
             'type' => $type,
             'item' => $item,
+            'replies' => $this->commonModel->selects(
+                'SELECT * FROM `sent_emails` WHERE `item_type` = :t AND `item_id` = :i ORDER BY `created_at`, `id`',
+                [':t' => $type, ':i' => (int) $item->id]
+            ),
+            'draft' => $draft,
         ]);
     }
 
@@ -199,11 +209,146 @@ class Admin extends Controller
 
         if ($op === 'delete') {
             $this->commonModel->delete("DELETE FROM `$table` WHERE `id` = :id", [':id' => $id]);
+            $this->commonModel->delete('DELETE FROM `sent_emails` WHERE `item_type` = :t AND `item_id` = :id', [':t' => $type, ':id' => $id]);
             flashToast('Deleted', $cfg['single'] . ' deleted.', 'success');
             redirect("admin/$type");
         }
 
         redirect('admin');
+    }
+
+    /* ================= EMAIL FROM THE DASHBOARD ================= */
+
+    // POST /admin/reply : answer an enquiry or message by email
+    public function reply()
+    {
+        $type = $_POST['type'] ?? '';
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify($_POST['csrf_token'] ?? null) || !isset(self::INBOX[$type])) {
+            flashToast('Error', 'That action could not be completed. Please try again.', 'danger');
+            redirect('admin');
+        }
+        $cfg = self::INBOX[$type];
+        $item = $this->commonModel->selectSingle("SELECT * FROM `{$cfg['table']}` WHERE `id` = :id", [':id' => $id]);
+        if (!$item) {
+            flashToast('Not found', 'That ' . strtolower($cfg['single']) . ' no longer exists.', 'danger');
+            redirect("admin/$type");
+        }
+
+        [$subject, $body, $error] = $this->cleanEmailInput($_POST['subject'] ?? '', $_POST['body'] ?? '');
+        $back = "admin/item/$type/$id#reply";
+        if ($error) {
+            $_SESSION['email_draft'] = ['subject' => $subject, 'body' => $body];
+            flashToast('Not sent', $error, 'danger');
+            redirect($back);
+        }
+
+        $decode = fn($v) => html_entity_decode((string) $v, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        [$ok, $err] = Notifier::sendDirect($decode($item->email), $decode($item->name), $subject, $body, [
+            'name' => $decode($item->name),
+            'date' => date('j M Y', strtotime($item->date)),
+            'text' => $decode($item->message),
+        ]);
+        $this->logSentEmail($type, $id, $decode($item->email), $decode($item->name), $subject, $body, $ok, $err);
+
+        if (!$ok) {
+            $_SESSION['email_draft'] = ['subject' => $subject, 'body' => $body];
+            flashToast('Not sent', 'The email could not be sent: ' . $err, 'danger');
+            redirect($back);
+        }
+        if (!empty($_POST['mark_handled']) && (int) $item->status === 0) {
+            $this->commonModel->update("UPDATE `{$cfg['table']}` SET `status` = 1 WHERE `id` = :id", [':id' => $id]);
+        }
+        flashToast('Sent', 'Your reply was emailed to ' . $decode($item->email) . '.', 'success');
+        redirect($back);
+    }
+
+    // /admin/compose : write a new email to anyone; also lists recently sent emails
+    public function compose()
+    {
+        $values = [
+            'to' => mb_substr(trim((string) ($_GET['to'] ?? '')), 0, 255),
+            'name' => '',
+            'subject' => '',
+            'body' => '',
+        ];
+        $errors = [];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+                flashToast('Error', 'Your session expired, please try again.', 'danger');
+                redirect('admin/compose');
+            }
+            $values['to'] = mb_substr(trim((string) ($_POST['to'] ?? '')), 0, 255);
+            $values['name'] = mb_substr(trim(preg_replace('/[\r\n]+/', ' ', (string) ($_POST['name'] ?? ''))), 0, 150);
+            [$values['subject'], $values['body'], $error] = $this->cleanEmailInput($_POST['subject'] ?? '', $_POST['body'] ?? '');
+
+            if (!filter_var($values['to'], FILTER_VALIDATE_EMAIL)) {
+                $errors['to'] = 'Enter a valid email address.';
+            }
+            if ($error) {
+                $errors['form'] = $error;
+            }
+
+            if (!$errors) {
+                [$ok, $err] = Notifier::sendDirect($values['to'], $values['name'], $values['subject'], $values['body']);
+                $this->logSentEmail('', 0, $values['to'], $values['name'], $values['subject'], $values['body'], $ok, $err);
+                if ($ok) {
+                    flashToast('Sent', 'Your email was sent to ' . $values['to'] . '.', 'success');
+                    redirect('admin/compose');
+                }
+                $errors['form'] = 'The email could not be sent: ' . $err;
+            }
+            alert('Not sent', e($errors['form'] ?? reset($errors)), 'danger');
+        }
+
+        $this->view('admin/compose', [
+            'title' => 'Send an email',
+            'values' => $values,
+            'errors' => $errors,
+            'sent' => $this->commonModel->select('SELECT * FROM `sent_emails` ORDER BY `created_at` DESC, `id` DESC LIMIT 25'),
+        ]);
+    }
+
+    // Trim and limit a subject/body pair; returns [subject, body, errorOrEmpty]
+    private function cleanEmailInput($subject, $body): array
+    {
+        $subject = mb_substr(trim(preg_replace('/[\r\n]+/', ' ', (string) $subject)), 0, 200);
+        $body = mb_substr(trim(str_replace("\r\n", "\n", (string) $body)), 0, 10000);
+        $error = $subject === '' ? 'Please add a subject.' : ($body === '' ? 'Please write a message.' : '');
+        return [$subject, $body, $error];
+    }
+
+    private function logSentEmail($type, $id, $to, $name, $subject, $body, $ok, $error): void
+    {
+        $this->commonModel->insert(
+            'INSERT INTO `sent_emails` (`item_type`, `item_id`, `to_email`, `to_name`, `subject`, `body`, `sent_by`, `status`, `error`)
+             VALUES (:t, :i, :to, :n, :s, :b, :by, :st, :er)',
+            [':t' => $type, ':i' => (int) $id, ':to' => $to, ':n' => $name, ':s' => $subject, ':b' => $body,
+             ':by' => (string) ($_SESSION['email'] ?? ''), ':st' => $ok ? 'sent' : 'failed', ':er' => mb_substr((string) $error, 0, 500)]
+        );
+    }
+
+    // POST /admin/testemail : send a test notification email
+    public function testemail()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify($_POST['csrf_token'] ?? null)) {
+            redirect('admin');
+        }
+        [$ok, $message] = Notifier::sendTest();
+        flashToast($ok ? 'Email sent' : 'Email not sent', $message, $ok ? 'success' : 'danger');
+        redirect(($_POST['back'] ?? '') === 'notifications' ? 'admin/site/notifications' : 'admin');
+    }
+
+    // POST /admin/testtelegram : send a test Telegram message
+    public function testtelegram()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify($_POST['csrf_token'] ?? null)) {
+            redirect('admin/site/notifications');
+        }
+        [$ok, $message] = Notifier::sendTelegramTest();
+        flashToast($ok ? 'Telegram sent' : 'Telegram not sent', $message, $ok ? 'success' : 'danger');
+        redirect('admin/site/notifications');
     }
 
     // Old settings page now lives under Site › Home page
@@ -405,9 +550,44 @@ class Admin extends Controller
                         $errors[$key] = $e->getMessage();
                     }
                     break;
+                case 'secret':
+                    // Blank keeps the saved (encrypted) value; "Remove" clears it; anything typed is checked, then encrypted
+                    $value = (string) ($current[$key] ?? '');
+                    if (!empty($_POST['clear'][$key])) {
+                        $value = '';
+                    } elseif ($raw !== '') {
+                        if (!empty($field['pattern']) && !preg_match($field['pattern'], $raw)) {
+                            $errors[$key] = $field['pattern_error'] ?? 'That value is not valid.';
+                        } else {
+                            $value = secret_encrypt(mb_substr($raw, 0, 500));
+                        }
+                    }
+                    break;
+                case 'select':
+                    $value = array_key_exists($raw, $field['options']) ? $raw : (string) ($field['default'] ?? '');
+                    break;
+                case 'number':
+                    $value = $raw;
+                    if ($raw !== '' && (!ctype_digit($raw) || (int) $raw < ($field['min'] ?? 0) || (int) $raw > ($field['max'] ?? PHP_INT_MAX))) {
+                        $errors[$key] = 'Enter a number between ' . ($field['min'] ?? 0) . ' and ' . ($field['max'] ?? PHP_INT_MAX) . '.';
+                    }
+                    break;
+                case 'emails':
+                    $list = array_values(array_filter(array_map('trim', explode(',', $raw)), 'strlen'));
+                    foreach ($list as $addr) {
+                        if (!filter_var($addr, FILTER_VALIDATE_EMAIL)) {
+                            $errors[$key] = '"' . mb_substr($addr, 0, 60) . '" is not a valid email address.';
+                            break;
+                        }
+                    }
+                    $value = implode(', ', array_slice($list, 0, 10));
+                    break;
                 default:
                     $max = $type === 'textarea' ? 5000 : 300;
                     $value = mb_substr($raw, 0, $max);
+                    if ($value !== '' && !empty($field['pattern']) && !preg_match($field['pattern'], $value)) {
+                        $errors[$key] = $field['pattern_error'] ?? 'That value is not valid.';
+                    }
             }
 
             $isEmpty = $value === '' || $value === [];

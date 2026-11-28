@@ -11,12 +11,30 @@
 // define('DB_NAME', 'fabhub');
 define('DB_PASS', '');
 
-// Where enquiry notifications are sent
+// Fallback address for enquiry notifications (used when "Send new leads to" is empty in the dashboard)
 define('MY_EMAIL', 'you@example.com');
-
-// Telegram bot notifications (leave empty to disable)
-define('TELE_CHAT_ID', '');
-define('TELE_API_TOKEN', '');
 
 // Allow visitors to create accounts at /users/register (default: off)
 // define('ALLOW_REGISTRATION', true);
+
+// Optional: encryption key for the SMTP password and Telegram token saved in the dashboard.
+// If not set, a key is generated automatically in app/config/app_key.php (keep that file
+// with the site when you move servers).
+// define('APP_KEY', 'a-long-random-string');
+
+// ---------------------------------------------------------------------------
+// EMAIL AND TELEGRAM NOTIFICATIONS
+// Set these up in the admin panel under Site > Notifications. The constants
+// below are optional fallbacks: they are only used for settings left empty there.
+// ---------------------------------------------------------------------------
+// define('MAIL_HOST', '');
+// define('MAIL_PORT', 587);
+// define('MAIL_ENCRYPTION', 'tls');      // 'tls' (port 587), 'ssl' (port 465) or '' (none)
+// define('MAIL_USERNAME', '');
+// define('MAIL_PASSWORD', '');
+// define('MAIL_FROM', '');
+// define('MAIL_FROM_NAME', 'FABHUB Website');
+// define('NOTIFY_EMAIL', '');
+// define('MAIL_SEND_RECEIPT', true);
+// define('TELE_CHAT_ID', '');
+// define('TELE_API_TOKEN', '');
