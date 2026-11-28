@@ -818,7 +818,7 @@ body .header .btn-getstarted { white-space: nowrap; }
 }
 
 /* Spam trap field: hidden from people and screen readers, still in the form for bots */
-.fh-hp { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; overflow: hidden; }
+.fh-hp { display: none !important; } /* never rendered, so autofill skips it */
 
 /* ---------- Admin inbox ---------- */
 .fh-inbox th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--fh-muted); font-weight: 600; border-bottom-width: 1px; }

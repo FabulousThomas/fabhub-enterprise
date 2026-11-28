@@ -15,8 +15,10 @@ class Functions extends Controller
          $isForm = isset($this->formData['sendEnquiry']) || isset($this->formData['sendMessage']);
          if ($isForm && !csrf_verify($_POST['csrf_token'] ?? null)) {
             alert('Error', 'Your session expired, please refresh the page and try again', 'danger');
-         } elseif ($isForm && looksLikeSpam($_POST)) {
-            // Pretend it worked so bots get no signal; nothing is saved or sent
+         } elseif ($isForm && ($spamReason = spam_reason($_POST)) !== '') {
+            // Pretend it worked so bots get no signal; nothing is saved or sent.
+            // Logged so a real visitor caught by mistake can be spotted in app/logs/error.log.
+            app_log('Form submission dropped as spam (' . (isset($this->formData['sendEnquiry']) ? 'quote' : 'contact') . '): ' . $spamReason);
             flashToast('Thank you', 'Your message was sent. We will be in touch soon.', 'success');
             redirect('');
          } elseif ($isForm && rateLimitCount('form-ip:' . clientIp()) >= 5) {

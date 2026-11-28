@@ -237,31 +237,50 @@ function isUrl($value)
 // PHP code to extract IP 
 /*
  * SPAM PROTECTION for public forms
- * A hidden "trap" field that people never see (bots fill every field) plus the time the
- * form was shown, signed so it can't simply be edited.
+ * - A hidden "trap" field that people never see but simple bots fill in. It is hidden with
+ *   display:none and has a meaningless per-visitor name, so browser autofill and password
+ *   managers (which ignore autocomplete="off") never fill it for real visitors.
+ * - The time the form was shown, signed so it can't simply be edited.
  */
+function spam_trap_name(): string
+{
+    return 'fh_' . substr(hash_hmac('sha256', 'trap', csrf_token()), 0, 10);
+}
+
 function spam_fields(): void
 {
     $ts = time();
     $sig = hash_hmac('sha256', (string) $ts, csrf_token());
-    echo '<div class="fh-hp" aria-hidden="true">'
-        . '<label>Leave this field empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label>'
+    echo '<div class="fh-hp" aria-hidden="true" style="display:none">'
+        . '<input type="text" name="' . spam_trap_name() . '" value="" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other">'
         . '</div>'
         . '<input type="hidden" name="form_ts" value="' . $ts . '.' . $sig . '">';
+}
+
+// Why a submission looks automated ('' when it looks fine)
+function spam_reason(array $post, int $minSeconds = 3): string
+{
+    if (!empty($post[spam_trap_name()])) {
+        return 'hidden trap field was filled in';
+    }
+    $parts = explode('.', (string) ($post['form_ts'] ?? ''), 2);
+    if (count($parts) !== 2 || !hash_equals(hash_hmac('sha256', $parts[0], csrf_token()), $parts[1])) {
+        return 'form timestamp missing or altered';
+    }
+    $age = time() - (int) $parts[0];
+    if ($age < $minSeconds) {
+        return "sent {$age}s after the page loaded";
+    }
+    if ($age > 86400) {
+        return 'form was open for more than a day';
+    }
+    return '';
 }
 
 // Returns true when the submission looks automated
 function looksLikeSpam(array $post, int $minSeconds = 3): bool
 {
-    if (!empty($post['website'])) {
-        return true; // trap field filled in
-    }
-    $parts = explode('.', (string) ($post['form_ts'] ?? ''), 2);
-    if (count($parts) !== 2 || !hash_equals(hash_hmac('sha256', $parts[0], csrf_token()), $parts[1])) {
-        return true; // missing or tampered timestamp
-    }
-    $age = time() - (int) $parts[0];
-    return $age < $minSeconds || $age > 86400; // sent too fast, or form left open over a day
+    return spam_reason($post, $minSeconds) !== '';
 }
 
 /*
