@@ -22,12 +22,14 @@
                             </a>
                             <h3 style="color:var(--primary-red)">Login</h3>
                         </div>
+                        <?php flashMsg('users_msg'); ?>
                         <form action="<?= URLROOT; ?>/users/login" method="POST" enctype="multipart/form-data">
                             <?php csrf_input(); ?>
                             <div class="form-floating mb-3">
                                 <input type="email" name="email"
                                     class="form-control shadow-none border-0 border-bottom border-danger"
-                                    id="floatingInput" placeholder="user@email.com">
+                                    id="floatingInput" placeholder="user@email.com"
+                                    value="<?= $data['email'] ?? '' ?>" required>
                                 <label for="floatingInput">Email address</label>
                             </div>
                             <div class="form-floating mb-4">

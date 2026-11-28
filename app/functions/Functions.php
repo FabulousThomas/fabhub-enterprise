@@ -12,7 +12,12 @@ class Functions extends Controller
       $this->formData = filteration($_POST);
 
       if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-         if (isset($this->formData['sendEnquiry'])) {
+         $isForm = isset($this->formData['sendEnquiry']) || isset($this->formData['sendMessage']);
+         if ($isForm && !csrf_verify($_POST['csrf_token'] ?? null)) {
+            alert('Error', 'Your session expired, please refresh the page and try again', 'danger');
+         } elseif ($isForm && !filter_var($this->formData['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
+            alert('Error', 'Please enter a valid email address', 'danger');
+         } elseif (isset($this->formData['sendEnquiry'])) {
             $this->inquiry();
          } elseif (isset($this->formData['sendMessage'])) {
             $this->contact();
@@ -65,8 +70,7 @@ class Functions extends Controller
          'text' => "---YOU HAVE AN INQUIRY---" . PHP_EOL . "Date: $_date" . PHP_EOL . "Client IP: $_cip" . PHP_EOL . "Name: $_name" . PHP_EOL . "Email: $_email" . PHP_EOL . "Phone: $_phone" . PHP_EOL . "Category: $_category" . PHP_EOL . "Message: $_message" . PHP_EOL . "-------------------------------------------" . PHP_EOL,
       ];
 
-      $response = file_get_contents("https://api.telegram.org/bot$apiToken/sendMessage?" . http_build_query($data));
-      $response;
+      $this->sendTelegram($apiToken, $data);
 
       // SEND MAIL
       $toEmail = MY_EMAIL;
@@ -131,8 +135,7 @@ class Functions extends Controller
          'text' => "----YOU HAVE A MESSAGE----" . PHP_EOL . "Date: $_date" . PHP_EOL . PHP_EOL . "Client IP: $_cip" . PHP_EOL . "Name: $_name" . PHP_EOL . "Email: $_email" . PHP_EOL . "Subject: $_subject" . PHP_EOL . "Message: $_message" . PHP_EOL . "-------------------------------------------" . PHP_EOL,
       ];
 
-      $response = file_get_contents("https://api.telegram.org/bot$apiToken/sendMessage?" . http_build_query($data));
-      $response;
+      $this->sendTelegram($apiToken, $data);
 
       // SEND MAIL
       $toEmail = MY_EMAIL;
@@ -150,5 +153,30 @@ class Functions extends Controller
 
       // mail($toEmail, $subject, $body, $headers);
       // $this->sendContactdMail();
+   }
+
+   // === TELEGRAM NOTIFICATION ===
+   // Skipped when no token is configured; a slow or failing Telegram never blocks the form.
+   private function sendTelegram($apiToken, array $data)
+   {
+      if (empty($apiToken) || empty($data['chat_id'])) {
+         return false;
+      }
+
+      $context = stream_context_create([
+         'http' => [
+            'method' => 'POST',
+            'header' => "Content-Type: application/x-www-form-urlencoded
+",
+            'content' => http_build_query($data),
+            'timeout' => 5,
+         ],
+      ]);
+
+      $response = @file_get_contents("https://api.telegram.org/bot$apiToken/sendMessage", false, $context);
+      if ($response === false) {
+         error_log('Telegram notification failed');
+      }
+      return $response !== false;
    }
 }

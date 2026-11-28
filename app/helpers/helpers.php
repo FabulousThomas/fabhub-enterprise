@@ -114,6 +114,8 @@ function isLoggedIn()
 function redirect(string $page): void
 {
     header("Location: " . URLROOT . "/" . $page);
+    // Stop here, otherwise the rest of the page (e.g. a protected admin view) is still sent
+    exit;
 }
 
 /**

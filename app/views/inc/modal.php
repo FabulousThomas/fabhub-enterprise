@@ -10,6 +10,7 @@
                 <h2 class="text-center">Let's Collaborate</h2>
                 <p class="text-center text-capitalize mb-3">Consult us Today for Personalized Guidance and Solutions</p>
                 <form method="POST" class="">
+                    <?php csrf_input(); ?>
                     <div class="row">
                         <div class="col-lg-6 col-md-12 form-group mb-3">
                             <label for="fname">Company Name <sup>*</sup></label>
@@ -23,7 +24,7 @@
                     <div class="row">
                         <div class="col-lg-6 col-md-12 form-group mb-3">
                             <label for="name">Phone <sup>*</sup></label>
-                            <input type="number" name="phone" class="form-control shadow-none" placeholder="e.g. +234 904 3006 201" required>
+                            <input type="tel" name="phone" class="form-control shadow-none" placeholder="e.g. +234 904 3006 201" required>
                         </div>
                         <div class="col-lg-6 col-md-12 form-group mb-3">
                             <label for="category">Project Category <sup>*</sup></label>

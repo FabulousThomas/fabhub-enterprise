@@ -56,6 +56,7 @@
             <div class="col-lg-6">
                 <form method="POST" class="php-email-form" data-aos="fade-up"
                     data-aos-delay="200">
+                    <?php csrf_input(); ?>
                     <div class="row gy-4">
 
                         <div class="col-md-6">

@@ -1,0 +1,5 @@
+# Local secrets (see app/config/secrets.example.php)
+app/config/secrets.php
+
+# Runtime logs
+error_log.txt

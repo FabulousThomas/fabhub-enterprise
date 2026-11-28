@@ -13,16 +13,24 @@ class Users extends Controller
    public function register()
    {
       if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-         // Sanitize input
-         $_POST = filter_input_array(INPUT_POST, FILTER_SANITIZE_STRING);
+         if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+            flashMsg('users_msg', 'Your session expired, please try again', 'alert alert-danger');
+            redirect('users/register');
+         }
+         // Sanitize text input (the password is kept as typed and only ever hashed)
+         $clean = filteration([
+            'name' => $_POST['name'] ?? '',
+            'username' => $_POST['username'] ?? '',
+            'email' => $_POST['email'] ?? '',
+         ]);
          // Initialize this->data array
          $this->data = [
             'title' => 'Create an Account',
             'description' => 'Please, Register to Login',
-            'name' => trim($_POST['name']),
-            'username' => trim($_POST['username']),
-            'email' => trim($_POST['email']),
-            'password' => trim($_POST['password']),
+            'name' => $clean['name'],
+            'username' => $clean['username'],
+            'email' => $clean['email'],
+            'password' => (string) ($_POST['password'] ?? ''),
             'name_err' => '',
             'username_err' => '',
             'email_err' => '',
@@ -35,25 +43,27 @@ class Users extends Controller
          }
          if (empty($this->data['username'])) {
             $this->data['username_err'] = 'Please, enter username';
-         } elseif ($this->data['username'] == $this->userModel->checkUsername($this->data['username'])) {
+         } elseif ($this->userModel->checkUsername($this->data['username'])) {
             $this->data['username_err'] = 'This username already exist';
          }
          if (empty($this->data['email'])) {
             $this->data['email_err'] = 'Please, enter email';
-         } elseif ($this->data['email'] == $this->userModel->checkEmail($this->data['email'])) {
+         } elseif (!filter_var($this->data['email'], FILTER_VALIDATE_EMAIL)) {
+            $this->data['email_err'] = 'Please, enter a valid email';
+         } elseif ($this->userModel->checkEmail($this->data['email'])) {
             $this->data['email_err'] = 'This email already exist';
          }
          if (empty($this->data['password'])) {
             $this->data['password_err'] = 'Please, enter password';
-         } elseif (strlen($this->data['password']) < 6) {
-            $this->data['password_err'] = 'password must be at least 6 characters';
+         } elseif (strlen($this->data['password']) < 8) {
+            $this->data['password_err'] = 'Password must be at least 8 characters';
          }
 
          // Make sure errors are empty
          if (empty($this->data['name_err']) && empty($this->data['username_err']) && empty($this->data['email_err']) && empty($this->data['password_err'])) {
 
             // Hash password
-            // $this->data['password'] = password_hash($this->data['password'], PASSWORD_DEFAULT);
+            $this->data['password'] = password_hash($this->data['password'], PASSWORD_DEFAULT);
 
             if ($this->userModel->register($this->data)) {
                flashMsg('users_msg', '<strong>Success!</strong> You can login');
@@ -62,7 +72,8 @@ class Users extends Controller
                die('Something went wrong');
             }
          } else {
-            // Load views with error
+            // Load views with error (never echo the password back into the form)
+            $this->data['password'] = '';
             $this->view('users/register', $this->data);
          }
       } else {
@@ -85,58 +96,54 @@ class Users extends Controller
    // LOGIN USERS
    public function login()
    {
+      // Already signed in
+      if (isAdmin()) {
+         redirect('admin');
+      } elseif (isLoggedInUser()) {
+         redirect('');
+      }
 
-      if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-         // Sanitize inputs
-         $this->formData = filteration($_POST);
-         // Initialize data array
-         $this->data = [
-            'title' => 'Login',
-            'description' => 'Please, Login to proceed',
-            'email' => $this->formData['email'] ?? '',
-            'password' => $this->formData['password'] ?? '',
-         ];
-         // Check if login button was clicked
-         if (isset($this->formData['btnLogin'])) {
-            // Validate login inputs
-            if ($this->userModel->checkEmail($this->data['email'])) {
-               // Success
-               $authUser = $this->userModel->login($this->data['email'], $this->data['password']);
+      $this->data = [
+         'title' => 'Login',
+         'description' => 'Please, Login to proceed',
+         'email' => '',
+      ];
 
-               if ($authUser) {
-                  $this->createLoggedinSession($authUser);
-               } else {
-                  alert('Error', 'Password is incorrect', 'danger');
-               }
+      if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnLogin'])) {
+         $email = trim(filteration(['email' => $_POST['email'] ?? ''])['email']);
+         // Passwords are checked exactly as typed
+         $password = (string) ($_POST['password'] ?? '');
+         $this->data['email'] = $email;
+
+         if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+            alert('Error', 'Your session expired, please try again', 'danger');
+         } elseif ($email === '' || $password === '') {
+            alert('Error', 'Please, enter your email and password', 'danger');
+         } else {
+            $authUser = $this->userModel->login($email, $password);
+
+            if ($authUser) {
+               $this->createLoggedinSession($authUser);
             }
-
-            if (empty($this->data['email']) && empty($this->data['password'])) {
-               alert('Error', 'Please, enter email and password', 'danger');
-            } elseif (empty($this->data['email'])) {
-               alert('Error', 'Please, enter email', 'danger');
-            } elseif (empty($this->data['password'])) {
-               alert('Error', 'Please, enter password', 'danger');
-            } else {
-               // Failed
-               alert('Error', 'No user for this account', 'danger');
-            }
+            // Same message whether the email or the password was wrong
+            alert('Error', 'Invalid email or password', 'danger');
          }
       }
-      // Load views with error
+
       $this->view('users/login', $this->data);
    }
 
    // CHECK LOGGED IN USER
    public function createLoggedinSession($user)
    {
+      // New session id on login prevents session fixation
+      session_regenerate_id(true);
+
+      $_SESSION['userid'] = $user->id;
       $_SESSION['email'] = $user->email;
       $_SESSION['role'] = $user->role;
 
-
-      // redirect URL on SUCCESS ->>>
-      if ($_SESSION['role'] === 'admin') {
-         redirect('admin');
-      }
+      redirect($user->role === 'admin' ? 'admin' : '');
    }
 
    // USER LOGOUT SESSION

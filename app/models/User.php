@@ -34,43 +34,46 @@ class User
    }
 
    // Users login (USE CASE)
+   // Returns the user row on success, false otherwise.
    public function login($email, $password)
    {
-      $this->db->query('SELECT * FROM users WHERE email = :email AND password = :password');
-      // Bind values
+      $this->db->query('SELECT * FROM users WHERE email = :email LIMIT 1');
       $this->db->bind(':email', $email);
-      $this->db->bind(':password', $password);
-
       $row = $this->db->singleSet();
 
-      if ($this->db->rowCount() > 0) {
-         return $row; // Return user object
-      } else {
+      if (!$row) {
          return false;
       }
 
-      // Uncomment the following lines if you want to use password hashing
-      $this->db->query('SELECT * FROM users WHERE email = :email');
-      $this->db->bind(':email', $email);
-      // Get the user row
-      $row = $this->db->singleSet();
-      // Check if the user exists
-      if ($this->db->rowCount() == 0) {
-         return false; // User not found
-      }
-      // // Get the hashed password from the row
-      if (!$row) {
-         return false; // User not found
-      } else {
-         // Verify the password
-         $hashed_password = $row->password;
+      $stored = $row->password;
 
-         if (password_verify($password, $hashed_password)) {
-            return $row;
-         } else {
+      if (password_get_info($stored)['algoName'] !== 'unknown') {
+         // Normal case: stored value is a hash
+         if (!password_verify($password, $stored)) {
             return false;
          }
+         if (password_needs_rehash($stored, PASSWORD_DEFAULT)) {
+            $this->updatePassword($row->id, $password);
+         }
+         return $row;
       }
+
+      // Legacy account saved before hashing was enabled: compare once, then upgrade to a hash
+      if (hash_equals((string) $stored, (string) $password)) {
+         $this->updatePassword($row->id, $password);
+         return $row;
+      }
+
+      return false;
+   }
+
+   // Store a new password as a hash
+   public function updatePassword($id, $password)
+   {
+      $this->db->query('UPDATE users SET password = :password WHERE id = :id');
+      $this->db->bind(':password', password_hash($password, PASSWORD_DEFAULT));
+      $this->db->bind(':id', (int) $id);
+      return $this->db->execute();
    }
 
    // Check for email
@@ -109,19 +112,5 @@ class User
       $row = $this->db->singleSet();
 
       return $row;
-   }
-
-   // Check for Password
-   public function checkPassword($password)
-   {
-      $this->db->query('SELECT * FROM users WHERE password = :password');
-      $this->db->bind(':password', $password);
-      $this->db->singleSet();
-
-      if ($this->db->rowCount() > 0) {
-         return true;
-      } else {
-         return false;
-      }
    }
 }

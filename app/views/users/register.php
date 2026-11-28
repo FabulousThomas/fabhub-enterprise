@@ -9,7 +9,9 @@
 
    <div class="card card-body px-0 col-lg-6 col-md-12 m-auto shadow border-0 rounded-0">
       <div class="container">
+         <?php flashMsg('users_msg'); ?>
          <form action="<?= URLROOT; ?>/users/register" method="POST" enctype="multipart/form-data">
+            <?php csrf_input(); ?>
 
             <div class="form-group mb-2">
                <label class="mb-0" for="name">Name</label>

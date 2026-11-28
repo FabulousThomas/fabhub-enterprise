@@ -20,8 +20,8 @@ class Index extends Controller
         $settings = $this->commonModel->getSettings(HERO_DEFAULTS);
 
         $this->data = [
-            'title' => 'Core PHP-MVC-Framework',
-            'description' => 'A simple open source PHP-MVC-Framework',
+            'title' => 'AI, Cloud & Software Engineering',
+            'description' => 'AI, machine learning, cloud and web solutions for growing businesses',
             'hero_title' => $settings['hero_title'],
             'hero_subtitle' => $settings['hero_subtitle'],
         ];

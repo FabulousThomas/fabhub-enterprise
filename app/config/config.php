@@ -2,10 +2,19 @@
 
 session_start();
 
+// LOCAL SECRETS (DB password, emails, API tokens) live in secrets.php, which git ignores.
+// Copy secrets.example.php to secrets.php to set them up.
+if (file_exists(__DIR__ . '/secrets.php')) {
+   require_once __DIR__ . '/secrets.php';
+}
+defined('DB_PASS') || define('DB_PASS', '');
+defined('MY_EMAIL') || define('MY_EMAIL', '');
+defined('TELE_CHAT_ID') || define('TELE_CHAT_ID', '');
+defined('TELE_API_TOKEN') || define('TELE_API_TOKEN', '');
+
 // DATABASE PARAMS
 define('DB_HOST', 'localhost');
 define('DB_USER', 'root');
-define('DB_PASS', '');
 define('DB_NAME', 'fabhub');
 
 // SITE PARAMS
@@ -17,14 +26,6 @@ define('URLROOT', 'http://localhost/fabhub');
 define('SITENAME', 'FABHUB ENTERPRISE LIMITED');
 // SITE LOGO
 define("SITELOGO", "<img src='" . URLROOT . "/assets/img/logo/fabhub-text.png' alt='fabhub' style='width: 150px; max-height: auto; margin-right: 8px;'>");
-// REPLACE YOUR EMAIL HERE
-define("MY_EMAIL", "angelthomson2@gmail.com");
-
-// REPLACE YOUR TELEGRAM CHAT ID HERE IF YOU HAVE OR LEAVE AS DEFAULT
-define("TELE_CHAT_ID", "1368087505");
-
-// REPLACE YOUR TELEGRAM API TOKEN HERE IF YOU HAVE OR LEAVE AS DEFAULT
-define("TELE_API_TOKEN", "6196043450:AAFe9Maq1vCeKAu-4QAraPhRG3f02tfHgUs");
 define('APPVERSION', '3.1.0');
 
 // DEFAULT HERO TEXT (used until it is changed in Admin > Settings)
