@@ -25,8 +25,8 @@ class Users extends Controller
          ]);
          // Initialize this->data array
          $this->data = [
-            'title' => 'Create an Account',
-            'description' => 'Please, Register to Login',
+            'title' => 'Create an account',
+            'description' => 'It only takes a minute.',
             'name' => $clean['name'],
             'username' => $clean['username'],
             'email' => $clean['email'],
@@ -78,8 +78,8 @@ class Users extends Controller
          }
       } else {
          $this->data = [
-            'title' => 'Create an Account',
-            'description' => 'Please, Register to Login',
+            'title' => 'Create an account',
+            'description' => 'It only takes a minute.',
             'name' => '',
             'username' => '',
             'email' => '',
@@ -104,8 +104,8 @@ class Users extends Controller
       }
 
       $this->data = [
-         'title' => 'Login',
-         'description' => 'Please, Login to proceed',
+         'title' => 'Sign in',
+         'description' => 'Sign in to your account to continue.',
          'email' => '',
       ];
 

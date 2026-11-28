@@ -28,12 +28,27 @@
   const mobileNavToggleBtn = document.querySelector('.mobile-nav-toggle');
 
   function mobileNavToogle() {
-    document.querySelector('body').classList.toggle('mobile-nav-active');
-    mobileNavToggleBtn.classList.toggle('bi-list');
-    mobileNavToggleBtn.classList.toggle('bi-x');
+    const open = document.querySelector('body').classList.toggle('mobile-nav-active');
+    mobileNavToggleBtn.classList.toggle('bi-list', !open);
+    mobileNavToggleBtn.classList.toggle('bi-x', open);
+    mobileNavToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    mobileNavToggleBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   }
   if (mobileNavToggleBtn) {
     mobileNavToggleBtn.addEventListener('click', mobileNavToogle);
+
+    // Close by tapping the dimmed area outside the menu panel
+    document.querySelector('#navmenu').addEventListener('click', function (e) {
+      if (e.target === this && document.querySelector('.mobile-nav-active')) mobileNavToogle();
+    });
+
+    // Close with the Escape key
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && document.querySelector('.mobile-nav-active')) {
+        mobileNavToogle();
+        mobileNavToggleBtn.focus();
+      }
+    });
   }
 
   /**

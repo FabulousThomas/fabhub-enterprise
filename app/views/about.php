@@ -96,7 +96,7 @@
       <?php include APPROOT . '/views/inc/partials/_values.php' ?>
 
       <!-- Call to action -->
-      <section class="fh-cta-wrap pt-5 mt-5">
+      <section class="fh-cta-wrap">
          <div class="container">
             <div class="fh-cta d-lg-flex align-items-center justify-content-between gap-5" data-fh-reveal>
                <div>

@@ -35,24 +35,33 @@ function flashMsg(string $name = '', string $message = '', string $class = 'aler
 // ALERT MESSAGE
 function alert($type = NULL, $message = NULL, $textColor = 'dark')
 {
-    echo <<<alert
-        <div aria-live="polite" aria-atomic="true" class="position-relative">
-            <div class="toast-container top-0 end-0 p-3">
-                <div class="toast fade show" role="alert" aria-live="assertive" aria-atomic="true">
-                    <div class="toast-header d-flex justify-content-between align-items-center">
-                        <strong class="mr-auto">$type</strong>
-                        <div>
-                            <small class="text-muted">Just Now</small>
-                            <button type="button" class="ml-2 mb-1 btn-close shadow-none" data-bs-dismiss="toast" aria-label="Close"></button>
-                        </div>
-                    </div>
-                    <div class="toast-body text-uppercase text-$textColor">
-                        $message
-                    </div>
+    // Queue the toast; renderAlerts() prints it inside <body>. Printing here would put
+    // markup before <!DOCTYPE html> (callers run before the view) and break the layout.
+    $GLOBALS['fh_alerts'][] = <<<alert
+        <div class="toast fade show" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header d-flex justify-content-between align-items-center">
+                <strong class="mr-auto">$type</strong>
+                <div>
+                    <small class="text-muted">Just Now</small>
+                    <button type="button" class="ml-2 mb-1 btn-close shadow-none" data-bs-dismiss="toast" aria-label="Close"></button>
                 </div>
+            </div>
+            <div class="toast-body text-$textColor">
+                $message
             </div>
         </div>
    alert;
+}
+
+// Print queued toasts (call once, inside <body>, e.g. in the footer)
+function renderAlerts(): void
+{
+    if (empty($GLOBALS['fh_alerts'])) {
+        return;
+    }
+    echo '<div class="toast-container p-3" style="position:fixed;top:84px;right:0;z-index:1090">'
+        . implode('', $GLOBALS['fh_alerts']) . '</div>';
+    $GLOBALS['fh_alerts'] = [];
 }
 
 // Queue a toast to show on the next page (use before redirect())
@@ -69,6 +78,7 @@ function showFlashToast(): void
         unset($_SESSION['flash_toast']);
         alert(htmlspecialchars($title), htmlspecialchars($message), $color);
     }
+    renderAlerts();
 }
 
 /**
