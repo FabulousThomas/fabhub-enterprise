@@ -5,7 +5,7 @@
 
         <div class="fh-section-head text-center" data-fh-reveal>
             <div class="fh-eyebrow">Why FABHUB</div>
-            <h2 class="fh-heading">Built for businesses that can't afford to guess</h2>
+            <h2 class="fh-heading"><?= e(setting('why_heading')) ?></h2>
         </div>
 
         <?php include APPROOT . '/views/inc/partials/_why_grid.php'; ?>

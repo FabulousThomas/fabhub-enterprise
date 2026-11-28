@@ -6,8 +6,8 @@
 
             <div class="col-lg-4" data-fh-reveal>
                 <div class="fh-eyebrow">FAQ</div>
-                <h2 class="fh-heading">Questions, answered</h2>
-                <p class="fh-lead mb-4">Can't find what you're looking for? We're happy to help.</p>
+                <h2 class="fh-heading"><?= e(setting('faq_heading')) ?></h2>
+                <p class="fh-lead mb-4"><?= e(setting('faq_lead')) ?></p>
                 <a href="#contact" class="fh-link">Ask us directly <i class="bi bi-arrow-right"></i></a>
             </div>
 

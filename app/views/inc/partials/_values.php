@@ -5,8 +5,8 @@
 
         <div class="fh-section-head" data-fh-reveal>
             <div class="fh-eyebrow">How we work</div>
-            <h2 class="fh-heading">From idea to production in <?= count($steps) === 4 ? 'four' : count($steps) ?> steps</h2>
-            <p class="fh-lead">A clear, repeatable process that keeps you in control and gets value into users' hands early.</p>
+            <h2 class="fh-heading"><?= e(setting('process_heading')) ?></h2>
+            <p class="fh-lead"><?= e(setting('process_lead')) ?></p>
         </div>
 
         <div class="fh-steps">

@@ -29,6 +29,7 @@ $navLink = function ($path, $icon, $label, $badge = 0) use ($adminPath) {
 
       <div class="fh-side__label">Content</div>
       <?php $navLink('site/home', 'bi-house', 'Home page'); ?>
+      <?php $navLink('content/about_point', 'bi-list-check', '"Who we are" points'); ?>
       <?php $navLink('content/service', 'bi-grid', 'Services'); ?>
       <?php $navLink('content/portfolio', 'bi-images', 'Portfolio'); ?>
       <?php $navLink('content/faq', 'bi-question-circle', 'FAQ'); ?>

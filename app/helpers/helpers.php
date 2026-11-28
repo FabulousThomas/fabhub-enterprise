@@ -500,3 +500,22 @@ function admin_new_counts(): array
     }
     return $counts;
 }
+
+// URL-friendly version of a name, e.g. "FBM Stream" -> "fbm-stream"
+function slugify(string $text): string
+{
+    $text = strtolower(trim(preg_replace('/[^A-Za-z0-9]+/', '-', html_entity_decode($text)), '-'));
+    return $text !== '' ? $text : 'project';
+}
+
+// Case study page URL for a portfolio item
+function project_url(array $project): string
+{
+    return URLROOT . '/work/project/' . (int) $project['id'] . '/' . slugify($project['name'] ?? '');
+}
+
+// Split text on blank lines into paragraphs
+function paragraphs(string $text): array
+{
+    return array_values(array_filter(array_map('trim', preg_split('/\R\s*\R/', $text)), 'strlen'));
+}

@@ -80,6 +80,21 @@ function fh_run_schema(): bool
    // Settings values can be long (e.g. the About story); older installs had VARCHAR(500)
    $conn->query("ALTER TABLE `settings` MODIFY `value` TEXT NOT NULL, MODIFY `group` VARCHAR(100) NOT NULL");
 
+   // Quote form: budget and timeline (added in schema 5). Checked first so it works on MySQL and MariaDB.
+   foreach (['budget' => "VARCHAR(100) NOT NULL DEFAULT ''", 'timeline' => "VARCHAR(100) NOT NULL DEFAULT ''"] as $col => $type) {
+      $check = $conn->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?');
+      $table = 'inquiry';
+      $db = DB_NAME;
+      $check->bind_param('sss', $db, $table, $col);
+      $check->execute();
+      $check->bind_result($exists);
+      $check->fetch();
+      $check->close();
+      if (!$exists) {
+         $conn->query("ALTER TABLE `inquiry` ADD `$col` $type");
+      }
+   }
+
    // EDITABLE CONTENT (portfolio, FAQ, services, ...). `data` holds the item's fields as JSON.
    $conn->query("CREATE TABLE IF NOT EXISTS `content_items` (
       `id` INT NOT NULL AUTO_INCREMENT,

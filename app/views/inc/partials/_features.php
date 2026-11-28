@@ -15,8 +15,8 @@ $gap = (3 - $slots % 3) % 3;
 
         <div class="fh-section-head" data-fh-reveal>
             <div class="fh-eyebrow">Services</div>
-            <h2 class="fh-heading">Everything you need to build with AI</h2>
-            <p class="fh-lead">From the first prototype to models running in production, one team covers the whole stack.</p>
+            <h2 class="fh-heading"><?= e(setting('services_heading')) ?></h2>
+            <p class="fh-lead"><?= e(setting('services_lead')) ?></p>
         </div>
 
         <div class="fh-bento">

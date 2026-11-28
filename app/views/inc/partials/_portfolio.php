@@ -6,9 +6,9 @@
         <div class="fh-section-head d-md-flex justify-content-between align-items-end gap-4" data-fh-reveal>
             <div>
                 <div class="fh-eyebrow">Selected work</div>
-                <h2 class="fh-heading mb-md-0">Products we've built</h2>
+                <h2 class="fh-heading mb-md-0"><?= e(setting('portfolio_heading')) ?></h2>
             </div>
-            <p class="fh-lead mb-0" style="max-width:420px">Platforms designed, engineered and launched for clients across marketplaces, media and commerce.</p>
+            <p class="fh-lead mb-0" style="max-width:420px"><?= e(setting('portfolio_lead')) ?></p>
         </div>
 
         <div class="fh-work">
@@ -25,7 +25,7 @@
                         <?php if (!empty($project['type'])): ?>
                             <div class="fh-case__type"><?= e($project['type']) ?></div>
                         <?php endif; ?>
-                        <h3><?= e($name) ?></h3>
+                        <h3><a href="<?= e(project_url($project)) ?>"><?= e($name) ?></a></h3>
                         <p><?= e($project['summary'] ?? '') ?></p>
                         <?php if (!empty($project['tags'])): ?>
                             <ul class="fh-tags">
@@ -34,9 +34,12 @@
                                 <?php endforeach; ?>
                             </ul>
                         <?php endif; ?>
-                        <?php if (!empty($project['link'])): ?>
-                            <a href="<?= e($project['link']) ?>" class="fh-link mt-3" target="_blank" rel="noopener">Visit site <i class="bi bi-arrow-up-right"></i></a>
-                        <?php endif; ?>
+                        <div class="d-flex flex-wrap gap-4 mt-3">
+                            <a href="<?= e(project_url($project)) ?>" class="fh-link">View case study <i class="bi bi-arrow-right"></i></a>
+                            <?php if (!empty($project['link'])): ?>
+                                <a href="<?= e($project['link']) ?>" class="fh-link" target="_blank" rel="noopener">Visit site <i class="bi bi-arrow-up-right"></i></a>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </article>
             <?php endforeach; ?>

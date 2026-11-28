@@ -100,6 +100,7 @@
    * Animation on scroll function and init
    */
   function aosInit() {
+    if (typeof AOS === 'undefined') return; // scroll-animation library no longer loaded
     AOS.init({
       duration: 600,
       easing: 'ease-in-out',

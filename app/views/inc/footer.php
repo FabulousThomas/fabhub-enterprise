@@ -4,7 +4,7 @@
 
       <div class="col-lg-4 col-md-12">
         <a href="<?= URLROOT ?>" class="fh-footer__brand d-inline-block"><?= SITELOGO ?></a>
-        <p class="fh-footer__about">AI, cloud and software engineering for businesses that want to grow with confidence.</p>
+        <p class="fh-footer__about"><?= e(setting('footer_tagline')) ?></p>
         <?php
         $socials = array_filter([
             'X (Twitter)' => ['bi-twitter-x', setting('social_x')],
@@ -61,6 +61,16 @@
 </footer>
 
 <?php showFlashToast(); ?>
+
+<?php if (setting('contact_whatsapp') !== ''):
+  // wa.me needs the number as digits only, with country code
+  $waNumber = preg_replace('/\D/', '', html_entity_decode(setting('contact_whatsapp')));
+  $waLink = 'https://wa.me/' . $waNumber . (setting('whatsapp_message') !== '' ? '?text=' . rawurlencode(setting('whatsapp_message')) : '');
+?>
+<a href="<?= e($waLink) ?>" class="fh-whatsapp" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">
+  <i class="bi bi-whatsapp" aria-hidden="true"></i><span>Chat with us</span>
+</a>
+<?php endif; ?>
 
 <!-- Scroll Top -->
 <a href="#" id="scroll-top" class="scroll-top d-flex align-items-center justify-content-center" aria-label="Back to top"><i

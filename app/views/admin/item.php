@@ -39,6 +39,14 @@ $replySubject = 'Re: ' . ($isEnquiry ? 'Your enquiry ' . $item->invoice : html_e
                     <?php endif; ?>
                 </div>
 
+                <?php if ($isEnquiry && (!empty($item->budget) || !empty($item->timeline))): ?>
+                    <div class="bg-light rounded p-4 mb-4">
+                        <h6 class="mb-3">Project</h6>
+                        <?php if (!empty($item->budget)): ?><p class="mb-1"><span class="text-muted">Budget:</span> <?= e($item->budget) ?></p><?php endif; ?>
+                        <?php if (!empty($item->timeline)): ?><p class="mb-0"><span class="text-muted">Timeline:</span> <?= e($item->timeline) ?></p><?php endif; ?>
+                    </div>
+                <?php endif; ?>
+
                 <div class="bg-light rounded p-4 d-grid gap-2">
                     <a class="btn btn-dark"
                         href="mailto:<?= e($item->email) ?>?subject=<?= rawurlencode($replySubject) ?>">

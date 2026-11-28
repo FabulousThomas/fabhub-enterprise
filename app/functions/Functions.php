@@ -24,6 +24,8 @@ class Functions extends Controller
             alert('Error', 'You have sent several messages already. Please try again in ' . minutesText($wait) . '.', 'danger');
          } elseif ($isForm && !filter_var($this->formData['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
             alert('Error', 'Please enter a valid email address', 'danger');
+         } elseif (isset($this->formData['sendEnquiry']) && trim($this->formData['category'] ?? '') === '') {
+            alert('Error', 'Please choose what you need help with.', 'danger');
          } elseif ($isForm && $this->tooLong()) {
             alert('Error', 'Some fields are too long. Please shorten your message and try again.', 'danger');
          } elseif (isset($this->formData['sendEnquiry'])) {
@@ -39,7 +41,7 @@ class Functions extends Controller
    // Reject oversized input (limits are generous for real people)
    private function tooLong()
    {
-      $limits = ['name' => 150, 'email' => 200, 'phone' => 40, 'category' => 100, 'subject' => 200, 'message' => 5000];
+      $limits = ['name' => 150, 'email' => 200, 'phone' => 40, 'category' => 100, 'budget' => 100, 'timeline' => 100, 'subject' => 200, 'message' => 5000];
       foreach ($limits as $field => $max) {
          if (mb_strlen($this->formData[$field] ?? '') > $max) {
             return true;
@@ -51,13 +53,15 @@ class Functions extends Controller
    // === INQUIRY ===
    public function inquiry()
    {
-       $query = 'INSERT INTO inquiry (invoice, name, email, phone, category, message) VALUES (:invoice, :name, :email, :phone, :category, :message)';
+       $query = 'INSERT INTO inquiry (invoice, name, email, phone, category, budget, timeline, message) VALUES (:invoice, :name, :email, :phone, :category, :budget, :timeline, :message)';
       $this->data = [
          ':invoice' => 'FE' . random_num(5),
          ':name' => $this->formData['name'],
          ':email' => $this->formData['email'],
          ':phone' => $this->formData['phone'],
-         ':category' => $this->formData['category'],
+         ':category' => $this->formData['category'] ?? '',
+         ':budget' => $this->formData['budget'] ?? '',
+         ':timeline' => $this->formData['timeline'] ?? '',
          ':message' => $this->formData['message'],
       ];
 
@@ -84,14 +88,16 @@ class Functions extends Controller
       $_name = $this->formData['name'];
       $_email = $this->formData['email'];
       $_phone = $this->formData['phone'];
-      $_category = $this->formData['category'];
+      $_category = $this->formData['category'] ?? '';
+      $_budget = $this->formData['budget'] ?? '';
+      $_timeline = $this->formData['timeline'] ?? '';
       $_message = $this->formData['message'];
 
       // SENDS MESSAGE TO TELEGRAM BOT
       $apiToken = TELE_API_TOKEN;
       $data = [
          'chat_id' => TELE_CHAT_ID,
-         'text' => "---YOU HAVE AN INQUIRY---" . PHP_EOL . "Date: $_date" . PHP_EOL . "Client IP: $_cip" . PHP_EOL . "Name: $_name" . PHP_EOL . "Email: $_email" . PHP_EOL . "Phone: $_phone" . PHP_EOL . "Category: $_category" . PHP_EOL . "Message: $_message" . PHP_EOL . "-------------------------------------------" . PHP_EOL,
+         'text' => "---YOU HAVE AN INQUIRY---" . PHP_EOL . "Date: $_date" . PHP_EOL . "Client IP: $_cip" . PHP_EOL . "Name: $_name" . PHP_EOL . "Email: $_email" . PHP_EOL . "Phone: $_phone" . PHP_EOL . "Category: $_category" . PHP_EOL . "Budget: $_budget" . PHP_EOL . "Timeline: $_timeline" . PHP_EOL . "Message: $_message" . PHP_EOL . "-------------------------------------------" . PHP_EOL,
       ];
 
       $this->sendTelegram($apiToken, $data);
