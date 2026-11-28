@@ -1,38 +1,35 @@
-<section id="about" class="about section">
+<section id="about" class="fh-section">
+    <div class="container">
+        <div class="row gy-5 align-items-center">
 
-    <div class="container-fluid" data-aos="fade-up">
-
-        <div class="col-12" data-aos="fade-up" data-aos-delay="200">
-            <div class="content">
-                <h3 class="">Who We Are</h3>
-                <h2>Most effective IT service provider for companies</h2>
-                <p>
-                    Professional IT services today require more than technical execution - they demand strategic
-                    alignment, governance discipline, cybersecurity vigilance, and scalable architecture. Our firm
-                    provides a comprehensive portfolio of technology services designed to optimize IT
-                    infrastructure, enhance operational efficiency, mitigate risk, and support mission-critical
-                    performance across complex business environments.
+            <div class="col-lg-6" data-fh-reveal>
+                <div class="fh-eyebrow">Who we are</div>
+                <h2 class="fh-heading">A technology partner that ships, not just advises.</h2>
+                <p class="fh-lead">
+                    Modern IT needs more than technical execution. It needs strategic alignment, security, and
+                    architecture that scales. We combine enterprise software engineering, systems integration,
+                    automation and AI to deliver measurable results for complex businesses.
                 </p>
-                <p>
-                    Our expertise spans enterprise software engineering, digital platforms, systems integration,
-                    automation, and intelligent AI-driven solutions. Each engagement is approached with precision,
-                    accountability, and measurable performance benchmarks.
-                </p>
-                <div class="text-center text-lg-start">
-                    <a href="<?= URLROOT ?>/about"
-                        class="btn-read-more d-inline-flex align-items-center justify-content-center align-self-center">
-                        <span>Read More</span>
-                        <i class="bi bi-arrow-right"></i>
-                    </a>
-                </div>
+                <a href="<?= URLROOT ?>/about" class="fh-link mt-3">More about us <i class="bi bi-arrow-right"></i></a>
             </div>
+
+            <div class="col-lg-6" data-fh-reveal style="--fh-delay:.1s">
+                <ul class="fh-about__points">
+                    <li>
+                        <i class="bi bi-diagram-3"></i>
+                        <div><strong>Strategy first</strong><span>Every engagement starts with your business goals and a clear roadmap.</span></div>
+                    </li>
+                    <li>
+                        <i class="bi bi-shield-lock"></i>
+                        <div><strong>Security and governance</strong><span>Risk, compliance and data protection built in from day one.</span></div>
+                    </li>
+                    <li>
+                        <i class="bi bi-graph-up-arrow"></i>
+                        <div><strong>Measurable outcomes</strong><span>Clear benchmarks and reporting, so you always know what you're getting.</span></div>
+                    </li>
+                </ul>
+            </div>
+
         </div>
-
-        <!-- <div class="col-lg-6 d-flex align-items-center d-none" data-aos="zoom-out" data-aos-delay="200">
-            <img src="<?= URLROOT ?>/assets/img/about.jpg" class="img-fluid" alt="">
-        </div> -->
-
-
     </div>
-
 </section>

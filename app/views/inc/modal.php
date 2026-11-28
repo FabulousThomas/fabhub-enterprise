@@ -29,6 +29,9 @@
                             <label for="category">Project Category <sup>*</sup></label>
                             <select class="form-select form-control shadow-none" name="category" id="" required>
                                 <option value="Null" selected disabled>Choose an option</option>
+                                <option value="AI and Machine Learning">AI &amp; Machine Learning</option>
+                                <option value="LLM and AI Automation">LLMs &amp; AI Automation</option>
+                                <option value="Cloud and MLOps">Cloud &amp; MLOps</option>
                                 <option value="Web Development and Designs">Web Development & Designs</option>
                                 <option value="Mobile Application and Designs">Mobile Application & Designs</option>
                                 <option value="Graphics Design">Graphics Design</option>

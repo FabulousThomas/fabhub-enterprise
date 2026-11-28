@@ -1,85 +1,59 @@
-<footer id="footer" class="footer">
-
-  <div class="footer-newsletter">
-    <div class="container">
-      <div class="row justify-content-center text-center">
-        <div class="col-lg-6">
-          <h4>Join Our Newsletter</h4>
-          <p>Subscribe to our newsletter and receive the latest news about our products and services!</p>
-          <form method="POST" class="php-email-form">
-            <div class="newsletter-form">
-              <input type="email" name="email">
-              <input type="submit" name="subscribe" value="Subscribe">
-            </div>
-            <!-- <div class="loading">Loading</div> -->
-            <!-- <div class="error-message"></div> -->
-            <!-- <div class="sent-message">Your subscription request has been sent. Thank you!</div> -->
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="container footer-top">
-    <div class="row gy-4">
-      <div class="col-lg-4 col-md-6 footer-about">
-        <a href="<?= URLROOT ?>" class="d-flex align-items-center">
-          <?= SITELOGO ?>
-        </a>
-        <div class="footer-contact pt-3">
-          <p>Jakande Estate,</p>
-          <p>Oshodi-Isolo, Lagos 1000102</p>
-          <p class="mt-3"><strong>Phone:</strong> <span>+234 904 300 6201</span></p>
-          <p><strong>Email:</strong> <span>info@fabhub.com</span></p>
-        </div>
-      </div>
-
-      <div class="col-lg-2 col-md-3 footer-links">
-        <h4>Useful Links</h4>
-        <ul>
-          <li><i class="bi bi-chevron-right"></i> <a href="#">Home</a></li>
-          <li><i class="bi bi-chevron-right"></i> <a href="<?= URLROOT ?>/#about">About us</a></li>
-          <li><i class="bi bi-chevron-right"></i> <a href="<?= URLROOT ?>/#services">Services</a></li>
-          <li><i class="bi bi-chevron-right"></i> <a href="<?= URLROOT ?>/#terms">Terms of service</a></li>
-        </ul>
-      </div>
-
-      <div class="col-lg-2 col-md-3 footer-links">
-        <h4>Our Services</h4>
-        <ul>
-          <li><i class="bi bi-chevron-right"></i> <a href="#">Web Design</a></li>
-          <li><i class="bi bi-chevron-right"></i> <a href="#">Web Development</a></li>
-          <li><i class="bi bi-chevron-right"></i> <a href="#">Product Management</a></li>
-          <li><i class="bi bi-chevron-right"></i> <a href="#">Marketing</a></li>
-        </ul>
-      </div>
+<footer id="footer" class="fh-footer">
+  <div class="container">
+    <div class="row gy-5">
 
       <div class="col-lg-4 col-md-12">
-        <h4>Follow Us</h4>
-        <p>
-          Reach out to us on social media platforms
-        </p>
-        <div class="social-links d-flex">
-          <a href=""><i class="bi bi-twitter-x"></i></a>
-          <a href=""><i class="bi bi-facebook"></i></a>
-          <a href=""><i class="bi bi-instagram"></i></a>
-          <a href=""><i class="bi bi-linkedin"></i></a>
+        <a href="<?= URLROOT ?>" class="fh-footer__brand d-inline-block"><?= SITELOGO ?></a>
+        <p class="fh-footer__about">AI, cloud and software engineering for businesses that want to grow with confidence.</p>
+        <div class="fh-footer__social">
+          <a href="#" aria-label="X (Twitter)"><i class="bi bi-twitter-x"></i></a>
+          <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+          <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+          <a href="#" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>
         </div>
       </div>
+
+      <div class="col-lg-2 col-6">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="<?= URLROOT ?>/about">About us</a></li>
+          <li><a href="<?= URLROOT ?>/#process">How we work</a></li>
+          <li><a href="<?= URLROOT ?>/#portfolio">Work</a></li>
+          <li><a href="<?= URLROOT ?>/#contact">Contact</a></li>
+        </ul>
+      </div>
+
+      <div class="col-lg-3 col-6">
+        <h4>Services</h4>
+        <ul>
+          <li><a href="<?= URLROOT ?>/#services">AI &amp; Machine Learning</a></li>
+          <li><a href="<?= URLROOT ?>/#services">Large Language Models</a></li>
+          <li><a href="<?= URLROOT ?>/#services">Cloud &amp; MLOps</a></li>
+          <li><a href="<?= URLROOT ?>/#services">Web Development</a></li>
+        </ul>
+      </div>
+
+      <div class="col-lg-3 col-md-12">
+        <h4>Get in touch</h4>
+        <ul>
+          <li>Jakande Estate, Oshodi-Isolo, Lagos 100102</li>
+          <li><a href="tel:+2349043006201">+234 904 300 6201</a></li>
+          <li><a href="mailto:info@fabhub.com">info@fabhub.com</a></li>
+          <li>Mon &ndash; Fri, 9:00 AM &ndash; 5:00 PM</li>
+        </ul>
+      </div>
+
+    </div>
+
+    <div class="fh-footer__bottom">
+      <span>&copy; <?= date("Y"); ?> <?= SITENAME ?>. All rights reserved.</span>
+      <span>Built in Lagos.</span>
     </div>
   </div>
-
-  <div class="container copyright text-center mt-4">
-    <p>© <span>Copyright <?= date("Y"); ?></span>
-      <strong class="px-1 sitename"><?= SITENAME ?></strong>
-      <span> | All Rights Reserved</span>
-    </p>
-  </div>
-
 </footer>
 
 <!-- Scroll Top -->
-<a href="#" id="scroll-top" class="scroll-top d-flex align-items-center justify-content-center"><i
+<a href="#" id="scroll-top" class="scroll-top d-flex align-items-center justify-content-center" aria-label="Back to top"><i
     class="bi bi-arrow-up-short"></i></a>
 
 <?php require_once APPROOT . "/views/inc/scripts.php" ?>

@@ -1,46 +1,73 @@
-<section id="hero" class="hero section d-none">
+<section id="hero" class="fh-hero">
+    <span class="fh-hero__glow-2" aria-hidden="true"></span>
 
     <div class="container">
-        <div class="row gy-4">
-            <div class="col-12 order-2 order-lg-1 text-center d-flex flex-column justify-content-center">
-                <h1 class="text-uppercase text-center" data-aos="fade-up">AI-driven solutions for growing your business
+        <div class="row align-items-center gy-4">
+
+            <div class="col-lg-6">
+                <div class="fh-pill">
+                    <span class="fh-pill__tag">We build</span>
+                    AI · Cloud · MLOps · Web
+                </div>
+
+                <h1 class="fh-hero__title">
+                    <span class="fh-accent"><?= htmlspecialchars($data['hero_title'], ENT_QUOTES, 'UTF-8', false) ?></span>
+                    <?= htmlspecialchars($data['hero_subtitle'], ENT_QUOTES, 'UTF-8', false) ?>
                 </h1>
-                <p class="pt-4 text-center text-md-start" data-aos="fade-up" data-aos-delay="100">
-                    We deliver enterprise technology solutions that strengthen organizational
-                    resilience, accelerate digital transformation, and create sustainable competitive advantage.
+
+                <p class="fh-hero__sub">
+                    We design, build and run intelligent software &mdash; from LLM-powered products and automation
+                    to cloud infrastructure &mdash; so your team can move faster with less risk.
                 </p>
-                <div class="d-flex flex-column flex-md-row" data-aos="fade-up" data-aos-delay="200">
-                    <a type="button" data-bs-toggle="modal" data-bs-target="#getQuote" class="btn-get-started">
-                        Get Quote
-                        <i class="bi bi-arrow-right"></i>
+
+                <div class="fh-hero__actions">
+                    <a type="button" data-bs-toggle="modal" data-bs-target="#getQuote" class="fh-btn fh-btn--primary">
+                        Get a Quote <i class="bi bi-arrow-right"></i>
                     </a>
-                    <!-- <a href="<?= URLROOT ?>/about"
-                        class="glightbox btn-watch-video d-flex align-items-center justify-content-center ms-0 ms-md-4 mt-4 mt-md-0 cta-button">
-                        <i class="bi bi-info fs-3 text-white"></i>
-                        <span>Learn More</span>
-                    </a> -->
+                    <a href="#portfolio" class="fh-btn fh-btn--ghost">See our work</a>
+                </div>
+
+                <div class="fh-hero__meta">
+                    <span><i class="bi bi-lightning-charge"></i> Fast, iterative delivery</span>
+                    <span><i class="bi bi-shield-check"></i> Secure by design</span>
+                    <span><i class="bi bi-headset"></i> 24/7 support</span>
                 </div>
             </div>
-            <div class="col-lg-6 order-1 order-lg-2 hero-img d-none d-none" data-aos="zoom-out">
-                <img src="<?= URLROOT ?>/assets/img/hero-img.png" class="img-fluid animated" alt="">
+
+            <div class="col-lg-6 fh-hero__visual">
+                <div class="position-relative mx-lg-4">
+                    <div class="fh-terminal" aria-hidden="true">
+                        <div class="fh-terminal__bar">
+                            <span class="fh-terminal__dot"></span>
+                            <span class="fh-terminal__dot"></span>
+                            <span class="fh-terminal__dot"></span>
+                            <span class="fh-terminal__name">assistant.py</span>
+                        </div>
+<div class="fh-terminal__body"><span class="c-k">from</span> fabhub <span class="c-k">import</span> Pipeline, Retriever
+
+<span class="c-m"># Answer questions from your own documents</span>
+docs = Retriever(<span class="c-s">"company-knowledge"</span>)
+bot  = Pipeline(model=<span class="c-s">"llm"</span>, context=docs)
+
+answer = bot.<span class="c-f">ask</span>(<span class="c-s">"Summarise Q3 sales"</span>)
+<span class="c-f">print</span>(answer)
+
+<span class="c-m">$</span> python assistant.py
+<span class="c-ok">✓</span> 128 documents indexed
+<span class="c-ok">✓</span> Answer ready in 1.4s</div>
+                    </div>
+
+                    <div class="fh-float fh-float--b">
+                        <span class="fh-float__icon"><i class="bi bi-cloud-check"></i></span>
+                        <div>Deployed<small>Cloud &middot; auto-scaling</small></div>
+                    </div>
+                    <div class="fh-float fh-float--a">
+                        <span class="fh-float__icon"><i class="bi bi-cpu"></i></span>
+                        <div>Model in production<small>Monitored 24/7</small></div>
+                    </div>
+                </div>
             </div>
+
         </div>
     </div>
-
 </section>
-
-<section class="hero-section bg-light pt-md-5 pb-md-2 py-4">
-    <div class="container hero-content">
-        <h1 class="hero-title reveal">
-            <!-- We Build<br /> -->
-            <span style="color:var(--primary-red)"><?= htmlspecialchars($data['hero_title'], ENT_QUOTES, 'UTF-8', false) ?></span> <?= htmlspecialchars($data['hero_subtitle'], ENT_QUOTES, 'UTF-8', false) ?>
-        </h1>
-
-        <a type="button" data-bs-toggle="modal" data-bs-target="#getQuote" class="btn-fabhub reveal">
-            Get Quote
-            <i class="bi bi-arrow-right"></i>
-        </a>
-    </div>
-</section>
-
-<!-- AI-Driven Solutions -->

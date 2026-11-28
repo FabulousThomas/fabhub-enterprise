@@ -7,49 +7,16 @@
 
           <nav id="navmenu" class="navmenu">
               <ul>
-                  <li><a href="<?= URLROOT ?>/#hero" class="active">Home<br></a></li>
-                  <li><a href="<?= URLROOT ?>/about">About</a></li>
                   <li><a href="<?= URLROOT ?>/#services">Services</a></li>
-                  <li><a href="<?= URLROOT ?>/#portfolio">Portfolio</a></li>
-                  <!-- <li><a href="<?= URLROOT ?>/#team">Team</a></li> -->
-                  <!-- <li><a href="<?= URLROOT ?>/blog">Blog</a></li> -->
-
-                  <li class="listing-dropdown d-none"><a href="#"><span>Listing Dropdown</span> <i
-                              class="bi bi-chevron-down toggle-dropdown"></i></a>
-                      <ul>
-                          <li>
-                              <a href="#">Column 1 link 1</a>
-                              <a href="#">Column 1 link 2</a>
-                              <a href="#">Column 1 link 3</a>
-                          </li>
-                          <li>
-                              <a href="#">Column 2 link 1</a>
-                              <a href="#">Column 2 link 2</a>
-                              <a href="#">Column 3 link 3</a>
-                          </li>
-                          <li>
-                              <a href="#">Column 3 link 1</a>
-                              <a href="#">Column 3 link 2</a>
-                              <a href="#">Column 3 link 3</a>
-                          </li>
-                          <li>
-                              <a href="#">Column 4 link 1</a>
-                              <a href="#">Column 4 link 2</a>
-                              <a href="#">Column 4 link 3</a>
-                          </li>
-                          <li>
-                              <a href="#">Column 5 link 1</a>
-                              <a href="#">Column 5 link 2</a>
-                              <a href="#">Column 5 link 3</a>
-                          </li>
-                      </ul>
-                  </li>
+                  <li><a href="<?= URLROOT ?>/#process">Process</a></li>
+                  <li><a href="<?= URLROOT ?>/#portfolio">Work</a></li>
+                  <li><a href="<?= URLROOT ?>/about">About</a></li>
                   <li><a href="<?= URLROOT ?>/#contact">Contact</a></li>
               </ul>
-              <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
+              <i class="mobile-nav-toggle d-xl-none bi bi-list" aria-label="Open menu"></i>
           </nav>
 
-          <a class="btn-getstarted flex-md-shrink-0" type="button" data-bs-toggle="modal" data-bs-target="#getQuote">Get Quote</a>
+          <a class="btn-getstarted flex-md-shrink-0" type="button" data-bs-toggle="modal" data-bs-target="#getQuote">Get a Quote</a>
 
       </div>
   </header>
