@@ -33,7 +33,7 @@
     <div class="container hero-content">
         <h1 class="hero-title reveal">
             <!-- We Build<br /> -->
-            <span style="color:var(--primary-red)"><?= $data['hero_title'] ?></span> <?= $data['hero_subtitle'] ?>
+            <span style="color:var(--primary-red)"><?= htmlspecialchars($data['hero_title'], ENT_QUOTES, 'UTF-8', false) ?></span> <?= htmlspecialchars($data['hero_subtitle'], ENT_QUOTES, 'UTF-8', false) ?>
         </h1>
 
         <a type="button" data-bs-toggle="modal" data-bs-target="#getQuote" class="btn-fabhub reveal">

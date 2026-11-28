@@ -27,6 +27,12 @@ define("TELE_CHAT_ID", "1368087505");
 define("TELE_API_TOKEN", "6196043450:AAFe9Maq1vCeKAu-4QAraPhRG3f02tfHgUs");
 define('APPVERSION', '3.1.0');
 
+// DEFAULT HERO TEXT (used until it is changed in Admin > Settings)
+define('HERO_DEFAULTS', [
+   'hero_title' => 'AI-driven solutions',
+   'hero_subtitle' => 'for growing your business',
+]);
+
 // CHECK CONNECTION
 
 if (!$conn = mysqli_connect(DB_HOST, DB_USER, DB_PASS)) {

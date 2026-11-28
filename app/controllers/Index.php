@@ -17,14 +17,14 @@ class Index extends Controller
     public function index()
     {
 
-        $getHero = $this->commonModel->select("SELECT * FROM `settings`");
-        foreach ($getHero as $hero)
-            $this->data = [
-                'title' => 'Core PHP-MVC-Framework',
-                'description' => 'A simple open source PHP-MVC-Framework',
-                'hero_title' => $hero->hero_title,
-                'hero_subtitle' => $hero->hero_subtitle
-            ];
+        $settings = $this->commonModel->getSettings(HERO_DEFAULTS);
+
+        $this->data = [
+            'title' => 'Core PHP-MVC-Framework',
+            'description' => 'A simple open source PHP-MVC-Framework',
+            'hero_title' => $settings['hero_title'],
+            'hero_subtitle' => $settings['hero_subtitle'],
+        ];
 
         $this->view('index', $this->data);
     }

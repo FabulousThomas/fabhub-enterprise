@@ -54,6 +54,34 @@ class Common
         return $this->db->execute();
     }
 
+    // GET SETTINGS AS [key => value], filling in defaults for missing keys
+    public function getSettings(array $defaults = [])
+    {
+        $settings = $defaults;
+        foreach ($this->select("SELECT `key`, `value` FROM `settings`") as $row) {
+            $settings[$row->key] = $row->value;
+        }
+        return $settings;
+    }
+
+    // INSERT OR UPDATE A SINGLE SETTING
+    public function saveSetting($key, $value, $group = 'general')
+    {
+        $exists = $this->selectSingle("SELECT `id` FROM `settings` WHERE `key` = :key LIMIT 1", [':key' => $key]);
+
+        if ($exists) {
+            return $this->update(
+                "UPDATE `settings` SET `value` = :value, `updated_at` = NOW() WHERE `key` = :key",
+                [':value' => $value, ':key' => $key]
+            );
+        }
+
+        return $this->insert(
+            "INSERT INTO `settings` (`key`, `value`, `group`) VALUES (:key, :value, :group)",
+            [':key' => $key, ':value' => $value, ':group' => $group]
+        );
+    }
+
     // DELETE
     public function delete($query, $params = [])
     {

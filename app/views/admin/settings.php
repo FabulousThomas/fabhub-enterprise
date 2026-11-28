@@ -19,17 +19,18 @@
 
 
                 <form method="POST">
+                    <?php csrf_input() ?>
                     <div class="col-12">
                         <div class="bg-light rounded h-100 p-4">
                             <h6 class="mb-4">Hero Section</h6>
                             <div class="form-floating mb-3">
                                 <input type="text" class="form-control shadow-none" name="heroTitle" id="heroTitle"
-                                    value="<?= $data['getTitle'] ?>" placeholder="Hero Title" required>
+                                    value="<?= htmlspecialchars($data['getTitle'], ENT_QUOTES, 'UTF-8', false) ?>" placeholder="Hero Title" required>
                                 <label for="heroTitle">Hero Title</label>
                             </div>
                             <div class="form-floating mb-3">
                                 <input type="text" class="form-control shadow-none" name="heroSubtitle"
-                                    id="heroSubtitle" value="<?= $data['getSubTitle'] ?>" placeholder="Hero Subtitle"
+                                    id="heroSubtitle" value="<?= htmlspecialchars($data['getSubTitle'], ENT_QUOTES, 'UTF-8', false) ?>" placeholder="Hero Subtitle"
                                     required>
                                 <label for="heroSubtitle">Hero Subtitle</label>
                             </div>

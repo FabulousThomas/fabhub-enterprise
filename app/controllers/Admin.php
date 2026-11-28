@@ -32,31 +32,32 @@ class Admin extends Controller
 
     public function settings()
     {
-        $this->formData = filteration($_POST);
-        $getHero = $this->commonModel->select("SELECT * FROM `settings`");
-        foreach($getHero as $hero)
-        $this->data = [
-            'title' => 'Site Settings',
-            'heroTitle' => $this->formData['heroTitle'] ?? '',
-            'heroSubtitle' => $this->formData['heroSubtitle'] ?? '',
-            'getTitle' => $hero->hero_title,
-            'getSubTitle' => $hero->hero_subtitle,
-        ];
+        // Handle hero form submission before reading, so the form shows the saved values
+        if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['btn-update-hero'])) {
+            if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+                alert('Error', 'Your session expired, please try again', 'danger');
+            } else {
+                $this->formData = filteration($_POST);
+                $heroTitle = $this->formData['heroTitle'] ?? '';
+                $heroSubtitle = $this->formData['heroSubtitle'] ?? '';
 
-        if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-            // Handle form submission
-            if (isset($_POST['btn-update-hero'])) {
-                // Update hero section
-                // $updateQuery = "UPDATE `settings` SET `value` = :value, `updated_at` = NOW() WHERE `key` = :key";
-                $updateQuery = "UPDATE `settings` SET `hero_title` = :hero_title, `hero_subtitle` = :hero_subtitle, `updated_at` = NOW()";
-                $params = [
-                    'hero_title' => $this->data['heroTitle'],
-                    'hero_subtitle' => $this->data['heroSubtitle'],
-                    // 'group' => 'general'
-                ];
-                $this->commonModel->update($updateQuery, $params);
+                if ($heroTitle === '' || $heroSubtitle === '') {
+                    alert('Error', 'Hero title and subtitle are required', 'danger');
+                } else {
+                    $this->commonModel->saveSetting('hero_title', $heroTitle, 'hero');
+                    $this->commonModel->saveSetting('hero_subtitle', $heroSubtitle, 'hero');
+                    alert('Success', 'Hero section updated', 'success');
+                }
             }
         }
+
+        $settings = $this->commonModel->getSettings(HERO_DEFAULTS);
+
+        $this->data = [
+            'title' => 'Site Settings',
+            'getTitle' => $settings['hero_title'],
+            'getSubTitle' => $settings['hero_subtitle'],
+        ];
 
         $this->view("admin/settings", $this->data);
     }
