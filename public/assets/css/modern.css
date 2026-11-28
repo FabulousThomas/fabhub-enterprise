@@ -769,3 +769,6 @@ body .header .btn-getstarted { white-space: nowrap; }
   border-radius: 999px; padding: 12px 28px; font-weight: 600; font-size: 15px;
 }
 #getQuote .btn-custom:hover { background: var(--fh-red-hover); }
+
+/* Spam trap field: hidden from people and screen readers, still in the form for bots */
+.fh-hp { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; overflow: hidden; }

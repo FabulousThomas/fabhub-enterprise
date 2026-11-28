@@ -1,7 +1,9 @@
 <?php
-// ERROR REPORTING LOGS | CHECK "PUBLIC" FOLDER FOR ERROR LOGS
+// ERROR REPORTING | errors are logged to app/logs/error.log (outside the public web root)
 error_reporting(E_ALL);
 ini_set("display_errors", 0);
+
+define("LOG_FILE", APPROOT . "/logs/error.log");
 
 function errorHandler($errno, $errstr, $errfile, $errline)
 {
@@ -10,8 +12,7 @@ function errorHandler($errno, $errstr, $errfile, $errline)
       return false;
    }
    $message = "[" . date("Y-m-d H:i:s") . "] Error: [$errno] $errstr ->> $errfile on line $errline";
-   // Absolute path, so the log always lands in public/ no matter which script triggered it
-   error_log($message . PHP_EOL, 3, dirname(APPROOT) . "/public/error_log.txt");
+   error_log($message . PHP_EOL, 3, LOG_FILE);
    // Let PHP's own handling continue (e.g. for @-suppressed calls)
    return false;
 }

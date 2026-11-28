@@ -10,3 +10,6 @@ define('MY_EMAIL', 'you@example.com');
 // Telegram bot notifications (leave empty to disable)
 define('TELE_CHAT_ID', '');
 define('TELE_API_TOKEN', '');
+
+// Allow visitors to create accounts at /users/register (default: off)
+// define('ALLOW_REGISTRATION', true);

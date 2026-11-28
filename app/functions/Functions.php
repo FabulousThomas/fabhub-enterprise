@@ -15,14 +15,37 @@ class Functions extends Controller
          $isForm = isset($this->formData['sendEnquiry']) || isset($this->formData['sendMessage']);
          if ($isForm && !csrf_verify($_POST['csrf_token'] ?? null)) {
             alert('Error', 'Your session expired, please refresh the page and try again', 'danger');
+         } elseif ($isForm && looksLikeSpam($_POST)) {
+            // Pretend it worked so bots get no signal; nothing is saved or sent
+            flashToast('Thank you', 'Your message was sent. We will be in touch soon.', 'success');
+            redirect('');
+         } elseif ($isForm && rateLimitCount('form-ip:' . clientIp()) >= 5) {
+            $wait = rateLimitRetryAfter('form-ip:' . clientIp());
+            alert('Error', 'You have sent several messages already. Please try again in ' . minutesText($wait) . '.', 'danger');
          } elseif ($isForm && !filter_var($this->formData['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
             alert('Error', 'Please enter a valid email address', 'danger');
+         } elseif ($isForm && $this->tooLong()) {
+            alert('Error', 'Some fields are too long. Please shorten your message and try again.', 'danger');
          } elseif (isset($this->formData['sendEnquiry'])) {
+            rateLimitHit('form-ip:' . clientIp(), 3600);
             $this->inquiry();
          } elseif (isset($this->formData['sendMessage'])) {
+            rateLimitHit('form-ip:' . clientIp(), 3600);
             $this->contact();
          }
       }
+   }
+
+   // Reject oversized input (limits are generous for real people)
+   private function tooLong()
+   {
+      $limits = ['name' => 150, 'email' => 200, 'phone' => 40, 'category' => 100, 'subject' => 200, 'message' => 5000];
+      foreach ($limits as $field => $max) {
+         if (mb_strlen($this->formData[$field] ?? '') > $max) {
+            return true;
+         }
+      }
+      return false;
    }
 
    // === INQUIRY ===

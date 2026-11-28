@@ -25,8 +25,11 @@
             <i class="fa fa-keyboard me-2"></i>Settings</a>
          <a href="<?= URLROOT ?>" class="nav-item nav-link" target="_blank" rel="noopener">
             <i class="fa fa-external-link-alt me-2"></i>View site</a>
-         <a href="<?= URLROOT ?>/users/logout" class="nav-item nav-link">
-            <i class="fa fa-sign-out-alt me-2"></i>Log out</a>
+         <form action="<?= URLROOT ?>/users/logout" method="POST" class="m-0">
+            <?php csrf_input(); ?>
+            <button type="submit" class="nav-item nav-link border-0 bg-transparent w-100 text-start">
+               <i class="fa fa-sign-out-alt me-2"></i>Log out</button>
+         </form>
       </div>
    </nav>
 </div>

@@ -44,6 +44,7 @@
             <div class="col-lg-7" data-fh-reveal style="--fh-delay:.1s">
                 <form method="POST" action="<?= URLROOT ?>/#contact" class="fh-form">
                     <?php csrf_input(); ?>
+                    <?php spam_fields(); ?>
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label for="contactName">Name</label>

@@ -12,11 +12,22 @@ class Users extends Controller
    // REGISTER USERS
    public function register()
    {
+      // Sign-up is disabled unless ALLOW_REGISTRATION is turned on: behave as if the page doesn't exist
+      if (!ALLOW_REGISTRATION) {
+         throw new Exception('Registration is disabled');
+      }
+
       if ($_SERVER['REQUEST_METHOD'] == 'POST') {
          if (!csrf_verify($_POST['csrf_token'] ?? null)) {
             flashMsg('users_msg', 'Your session expired, please try again', 'alert alert-danger');
             redirect('users/register');
          }
+         // At most 5 sign-up attempts per hour from one IP
+         if (rateLimitCount('register-ip:' . clientIp()) >= 5) {
+            flashMsg('users_msg', 'Too many sign-up attempts. Please try again later.', 'alert alert-danger');
+            redirect('users/register');
+         }
+         rateLimitHit('register-ip:' . clientIp(), 3600);
          // Sanitize text input (the password is kept as typed and only ever hashed)
          $clean = filteration([
             'name' => $_POST['name'] ?? '',
@@ -120,13 +131,27 @@ class Users extends Controller
          } elseif ($email === '' || $password === '') {
             alert('Error', 'Please, enter your email and password', 'danger');
          } else {
-            $authUser = $this->userModel->login($email, $password);
+            // Lockout: 5 failures per account or 20 per IP within 15 minutes
+            $window = 15 * 60;
+            $emailKey = 'login-email:' . strtolower($email);
+            $ipKey = 'login-ip:' . clientIp();
 
-            if ($authUser) {
-               $this->createLoggedinSession($authUser);
+            if (rateLimitCount($emailKey) >= 5 || rateLimitCount($ipKey) >= 20) {
+               $wait = max(rateLimitRetryAfter($emailKey), rateLimitRetryAfter($ipKey));
+               alert('Error', 'Too many failed attempts. Please try again in ' . minutesText($wait) . '.', 'danger');
+            } else {
+               $authUser = $this->userModel->login($email, $password);
+
+               if ($authUser) {
+                  rateLimitClear($emailKey);
+                  $this->createLoggedinSession($authUser);
+               }
+
+               rateLimitHit($emailKey, $window);
+               rateLimitHit($ipKey, $window);
+               // Same message whether the email or the password was wrong
+               alert('Error', 'Invalid email or password', 'danger');
             }
-            // Same message whether the email or the password was wrong
-            alert('Error', 'Invalid email or password', 'danger');
          }
       }
 
@@ -147,11 +172,18 @@ class Users extends Controller
    }
 
    // USER LOGOUT SESSION
+   // POST only, with a CSRF token, so another site can't log people out with a link or image
    public function logout()
    {
-      unset($_SESSION['email']);
-      unset($_SESSION['role']);
-      unset($_SESSION['password']);
+      if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify($_POST['csrf_token'] ?? null)) {
+         redirect(isAdmin() ? 'admin' : '');
+      }
+
+      $_SESSION = [];
+      if (ini_get('session.use_cookies')) {
+         $p = session_get_cookie_params();
+         setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+      }
       session_destroy();
       redirect('users/login');
    }

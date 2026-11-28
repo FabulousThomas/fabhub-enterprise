@@ -12,6 +12,7 @@
                 <!-- Always post to the home page, which is where enquiries are handled -->
                 <form method="POST" action="<?= URLROOT ?>/" class="">
                     <?php csrf_input(); ?>
+                    <?php spam_fields(); ?>
                     <div class="row">
                         <div class="col-lg-6 col-md-12 form-group mb-3">
                             <label for="fname">Company Name <sup>*</sup></label>

@@ -229,6 +229,106 @@ function isUrl($value)
 // die($_SERVER['REQUEST_URI']);
 
 // PHP code to extract IP 
+/*
+ * SPAM PROTECTION for public forms
+ * A hidden "trap" field that people never see (bots fill every field) plus the time the
+ * form was shown, signed so it can't simply be edited.
+ */
+function spam_fields(): void
+{
+    $ts = time();
+    $sig = hash_hmac('sha256', (string) $ts, csrf_token());
+    echo '<div class="fh-hp" aria-hidden="true">'
+        . '<label>Leave this field empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label>'
+        . '</div>'
+        . '<input type="hidden" name="form_ts" value="' . $ts . '.' . $sig . '">';
+}
+
+// Returns true when the submission looks automated
+function looksLikeSpam(array $post, int $minSeconds = 3): bool
+{
+    if (!empty($post['website'])) {
+        return true; // trap field filled in
+    }
+    $parts = explode('.', (string) ($post['form_ts'] ?? ''), 2);
+    if (count($parts) !== 2 || !hash_equals(hash_hmac('sha256', $parts[0], csrf_token()), $parts[1])) {
+        return true; // missing or tampered timestamp
+    }
+    $age = time() - (int) $parts[0];
+    return $age < $minSeconds || $age > 86400; // sent too fast, or form left open over a day
+}
+
+/*
+ * RATE LIMITING
+ * Counts events per key (e.g. "login-ip:1.2.3.4") inside a time window, stored in the
+ * rate_limits table so limits hold across sessions and browsers.
+ */
+
+// The connecting IP. Unlike getVisitorIpAddress() this ignores client-supplied headers,
+// which anyone can fake to dodge a limit.
+function clientIp(): string
+{
+    return $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+}
+
+function rateLimitDb(): MySQL
+{
+    static $db = null;
+    return $db ??= new MySQL;
+}
+
+// How many events are recorded for $key in the current window
+function rateLimitCount(string $key): int
+{
+    $db = rateLimitDb();
+    $db->query('SELECT hits, reset_at FROM rate_limits WHERE `key` = :k');
+    $db->bind(':k', hash('sha256', $key));
+    $row = $db->singleSet();
+    return ($row && $row->reset_at > time()) ? (int) $row->hits : 0;
+}
+
+// Seconds until the window for $key resets (0 if no active window)
+function rateLimitRetryAfter(string $key): int
+{
+    $db = rateLimitDb();
+    $db->query('SELECT reset_at FROM rate_limits WHERE `key` = :k');
+    $db->bind(':k', hash('sha256', $key));
+    $row = $db->singleSet();
+    return $row ? max(0, (int) $row->reset_at - time()) : 0;
+}
+
+// Record one event for $key; a new window starts when the old one has expired
+function rateLimitHit(string $key, int $windowSeconds): void
+{
+    $db = rateLimitDb();
+    $db->query('INSERT INTO rate_limits (`key`, hits, reset_at) VALUES (:k, 1, :reset)
+        ON DUPLICATE KEY UPDATE
+            hits = IF(reset_at <= :now, 1, hits + 1),
+            reset_at = IF(reset_at <= :now2, :reset2, reset_at)');
+    $now = time();
+    $db->bind(':k', hash('sha256', $key));
+    $db->bind(':reset', $now + $windowSeconds);
+    $db->bind(':reset2', $now + $windowSeconds);
+    $db->bind(':now', $now);
+    $db->bind(':now2', $now);
+    $db->execute();
+}
+
+function rateLimitClear(string $key): void
+{
+    $db = rateLimitDb();
+    $db->query('DELETE FROM rate_limits WHERE `key` = :k');
+    $db->bind(':k', hash('sha256', $key));
+    $db->execute();
+}
+
+// Human-friendly "N minutes" for lockout messages
+function minutesText(int $seconds): string
+{
+    $m = max(1, (int) ceil($seconds / 60));
+    return $m . ($m === 1 ? ' minute' : ' minutes');
+}
+
 function getVisitorIpAddress()
 {
     if (!empty($_SERVER['HTTP_CLIENT_IP'])) {

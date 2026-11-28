@@ -2,4 +2,5 @@
 app/config/secrets.php
 
 # Runtime logs
+app/logs/*.log
 error_log.txt

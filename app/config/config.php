@@ -1,6 +1,39 @@
 <?php
 
+// SECURE SESSION COOKIE
+// httponly: scripts can't read it; SameSite=Lax: not sent on cross-site form posts;
+// secure: only over HTTPS (when the site is served over HTTPS).
+$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['SERVER_PORT'] ?? '') == 443);
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+session_name('fabhub_session');
+session_set_cookie_params([
+   'lifetime' => 0,
+   'path' => '/',
+   'secure' => $isHttps,
+   'httponly' => true,
+   'samesite' => 'Lax',
+]);
 session_start();
+
+// Sign signed-in users out after 2 hours of inactivity
+if (!empty($_SESSION['email']) && isset($_SESSION['last_activity']) && time() - $_SESSION['last_activity'] > 7200) {
+   $_SESSION = [];
+   session_regenerate_id(true);
+}
+$_SESSION['last_activity'] = time();
+
+// SECURITY HEADERS
+if (!headers_sent()) {
+   header_remove('X-Powered-By');
+   header('X-Frame-Options: SAMEORIGIN');            // no embedding the site in other sites' frames
+   header('X-Content-Type-Options: nosniff');
+   header('Referrer-Policy: strict-origin-when-cross-origin');
+   header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+   if ($isHttps) {
+      header('Strict-Transport-Security: max-age=31536000'); // keep using HTTPS once visited
+   }
+}
 
 // LOCAL SECRETS (DB password, emails, API tokens) live in secrets.php, which git ignores.
 // Copy secrets.example.php to secrets.php to set them up.
@@ -27,6 +60,10 @@ define('SITENAME', 'FABHUB ENTERPRISE LIMITED');
 // SITE LOGO
 define("SITELOGO", "<img src='" . URLROOT . "/assets/img/logo/fabhub-text.png' alt='fabhub' style='width: 150px; max-height: auto; margin-right: 8px;'>");
 define('APPVERSION', '3.1.0');
+
+// PUBLIC SIGN-UP at /users/register. Off: only existing accounts can log in.
+// Set to true (here or in secrets.php) if visitors should be able to create accounts.
+defined('ALLOW_REGISTRATION') || define('ALLOW_REGISTRATION', false);
 
 // DEFAULT HERO TEXT (used until it is changed in Admin > Settings)
 define('HERO_DEFAULTS', [
@@ -96,4 +133,11 @@ if ($conn->query('CREATE DATABASE IF NOT EXISTS ' . DB_NAME)) {
       `image` VARCHAR(100) NULL,
       `updated_at` DATE NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (`id`)) ENGINE = InnoDB;");
+
+   // RATE LIMITS (login lockout, form spam limits)
+   $conn->query("CREATE TABLE IF NOT EXISTS `rate_limits` (
+      `key` CHAR(64) NOT NULL,
+      `hits` INT NOT NULL DEFAULT 0,
+      `reset_at` INT NOT NULL,
+      PRIMARY KEY (`key`)) ENGINE = InnoDB;");
 }
