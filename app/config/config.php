@@ -40,6 +40,9 @@ if (!headers_sent()) {
 if (file_exists(__DIR__ . '/secrets.php')) {
    require_once __DIR__ . '/secrets.php';
 }
+// Time zone for dates shown on the site and in the admin panel (override APP_TIMEZONE in secrets.php)
+defined('APP_TIMEZONE') || define('APP_TIMEZONE', 'Africa/Lagos');
+date_default_timezone_set(APP_TIMEZONE);
 defined('DB_PASS') || define('DB_PASS', '');
 defined('MY_EMAIL') || define('MY_EMAIL', '');
 defined('TELE_CHAT_ID') || define('TELE_CHAT_ID', '');
@@ -83,7 +86,7 @@ defined('ALLOW_REGISTRATION') || define('ALLOW_REGISTRATION', false);
 // DATABASE SETUP
 // Tables are created by app/config/schema.php. It runs once per schema version (and again
 // whenever SCHEMA_VERSION is bumped), not on every request.
-define('SCHEMA_VERSION', 7);
+define('SCHEMA_VERSION', 8);
 $schemaMarker = APPROOT . '/logs/schema-v' . SCHEMA_VERSION;
 if (!file_exists($schemaMarker)) {
    require_once __DIR__ . '/schema.php';

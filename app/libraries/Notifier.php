@@ -153,9 +153,44 @@ class Notifier
             : [false, 'Sending failed: ' . self::$lastError];
     }
 
+    // Email the database part of a backup to the team (an off-server copy). Returns [ok, error].
+    public static function sendBackup(string $fileName, string $contents, string $madeAt): array
+    {
+        if (!self::emailConfigured()) {
+            return [false, 'Email is not set up yet. Add your SMTP details under Site > Notifications.'];
+        }
+        $to = self::recipients();
+        if (!$to) {
+            return [false, 'No recipient. Fill in "Send new leads to" under Site > Notifications.'];
+        }
+        $html = self::layout('<h1 style="margin:0 0 12px;font-size:20px;color:#0f172a">Website backup</h1>'
+            . '<p style="margin:0 0 12px;color:#334155;font-size:15px;line-height:1.6">Attached is the database backup of ' . self::h(URLROOT) . ' made on ' . self::h($madeAt) . '. Keep this email: it is a copy of your enquiries, messages and site content stored away from the server.</p>'
+            . '<p style="margin:0;color:#64748b;font-size:13px;line-height:1.6">To restore it, unzip the .gz file and import the .sql file in phpMyAdmin. Uploaded images are only in the full backup in the admin panel (Backups).</p>');
+        $text = "Website backup\n\nAttached is the database backup of " . URLROOT . " made on $madeAt.\n"
+            . "Keep this email: it is a copy of your enquiries, messages and site content stored away from the server.\n";
+        $ok = self::send($to, 'Backup of ' . SITENAME . ' — ' . $madeAt, $html, $text, '', '', [$fileName => $contents]);
+        return [$ok, $ok ? '' : self::$lastError];
+    }
+
+    // Password reset link for a staff account. Returns true when the mail server accepted it.
+    public static function sendPasswordReset(string $toEmail, string $toName, string $link, int $minutes): bool
+    {
+        if (!self::emailConfigured() || !PHPMailer::validateAddress($toEmail)) {
+            return false;
+        }
+        $html = self::layout('<h1 style="margin:0 0 12px;font-size:20px;color:#0f172a">Reset your password</h1>'
+            . '<p style="margin:0 0 18px;color:#334155;font-size:15px;line-height:1.6">Hi ' . self::h($toName) . ', someone (hopefully you) asked to reset the password for your ' . self::h(SITENAME) . ' admin account.</p>'
+            . '<p style="margin:0 0 18px"><a href="' . self::h($link) . '" style="display:inline-block;background:#bf2118;color:#fff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:600">Choose a new password</a></p>'
+            . '<p style="margin:0;color:#64748b;font-size:13px;line-height:1.6">The link works once and expires in ' . $minutes . ' minutes. If you did not ask for this, ignore this email; your password stays the same.</p>');
+        $text = "Reset your password\n\nHi $toName, someone (hopefully you) asked to reset the password for your " . SITENAME . " admin account.\n\n"
+            . "Choose a new password: $link\n\nThe link works once and expires in $minutes minutes. If you did not ask for this, ignore this email.\n";
+        return self::send([$toEmail], 'Reset your password — ' . SITENAME, $html, $text);
+    }
+
     /* ---------------- channels ---------------- */
 
-    private static function send(array $to, string $subject, string $html, string $text, string $replyTo = '', string $replyName = ''): bool
+    // $attachments: [fileName => file contents]
+    private static function send(array $to, string $subject, string $html, string $text, string $replyTo = '', string $replyName = '', array $attachments = []): bool
     {
         $mail = new PHPMailer(true);
         try {
@@ -189,6 +224,9 @@ class Notifier
             $mail->Subject = self::oneLine($subject);
             $mail->Body = $html;
             $mail->AltBody = $text;
+            foreach ($attachments as $fileName => $contents) {
+                $mail->addStringAttachment($contents, $fileName);
+            }
             $mail->send();
             return true;
         } catch (MailException $e) {

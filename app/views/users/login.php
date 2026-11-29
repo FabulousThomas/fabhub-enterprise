@@ -13,7 +13,10 @@ require APPROOT . '/views/users/_auth_top.php';
     </div>
 
     <div class="mb-4">
-        <label for="loginPassword">Password</label>
+        <div class="d-flex justify-content-between align-items-baseline">
+            <label for="loginPassword">Password</label>
+            <a href="<?= URLROOT ?>/users/forgot" class="fh-auth__link">Forgot password?</a>
+        </div>
         <input type="password" name="password" id="loginPassword" class="form-control" placeholder="Your password"
             autocomplete="current-password" required>
     </div>

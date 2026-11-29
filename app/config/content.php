@@ -116,6 +116,12 @@ function fh_site_settings(): array
                 'seo_about_title' => ['label' => 'About page title', 'type' => 'text', 'default' => 'About Us'],
                 'seo_description' => ['label' => 'Description', 'type' => 'textarea', 'default' => 'AI, machine learning, cloud and web solutions for growing businesses.', 'help' => 'About 150 characters works best.'],
                 'seo_share_image' => ['label' => 'Share image', 'type' => 'image', 'default' => 'logo/fabhub-logo-1.png', 'help' => 'Ideally 1200 × 630 pixels.'],
+                'analytics_plausible' => ['label' => 'Plausible Analytics: site domain (optional)', 'type' => 'text', 'max' => 100,
+                    'pattern' => '/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i', 'pattern_error' => 'Enter just the domain, e.g. fabhub.com',
+                    'help' => 'Visitor stats without cookies or a consent banner. Create the site at plausible.io, then enter the same domain here.'],
+                'analytics_ga4' => ['label' => 'Google Analytics 4: measurement ID (optional)', 'type' => 'text', 'max' => 20,
+                    'pattern' => '/^G-[A-Z0-9]{4,15}$/', 'pattern_error' => 'A measurement ID looks like G-ABC123XYZ9.',
+                    'help' => 'Found in Google Analytics under Admin > Data streams. Google Analytics uses cookies.'],
             ],
         ],
     ];

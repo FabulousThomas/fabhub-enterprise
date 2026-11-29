@@ -29,4 +29,23 @@
 
   <?php require_once APPROOT . "/views/inc/links.php"; ?>
 
+  <?php
+  // Visitor analytics (set under Search & sharing). Not on sign-in pages, and never for signed-in staff.
+  $trackPage = strpos($_GET['url'] ?? '', 'users') !== 0 && !isStaff();
+  $plausible = setting('analytics_plausible');
+  $ga4 = setting('analytics_ga4');
+  ?>
+  <?php if ($trackPage && $plausible !== '' && preg_match('/^[a-z0-9.-]+$/i', $plausible)): ?>
+  <script defer data-domain="<?= e($plausible) ?>" src="https://plausible.io/js/script.js"></script>
+  <?php endif; ?>
+  <?php if ($trackPage && preg_match('/^G-[A-Z0-9]{4,15}$/', $ga4)): ?>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=<?= e($ga4) ?>"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', <?= json_encode($ga4) ?>, { anonymize_ip: true });
+  </script>
+  <?php endif; ?>
+
 </head>

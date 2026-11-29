@@ -234,3 +234,26 @@ form > .fh-form-section:first-of-type { margin-top: 0; padding-top: 0; border-to
 .fh-note__meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; color: var(--fh-muted); margin-bottom: 4px; }
 .fh-note__body { font-size: 14.5px; color: var(--fh-ink); overflow-wrap: anywhere; }
 .fh-bulk .dropup .dropdown-item { color: var(--fh-ink) !important; }
+
+/* ---------- My account: two-step login ---------- */
+.fh-steps-list { padding-left: 1.2rem; color: #334155; }
+.fh-steps-list li { margin-bottom: .6rem; }
+.fh-qr { width: 192px; height: 192px; padding: 8px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
+.fh-qr img, .fh-qr canvas { display: block; width: 176px; height: 176px; }
+.fh-secret { font-size: 14px; letter-spacing: .06em; color: #0f172a; word-break: break-all; }
+.fh-code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 18px; letter-spacing: .15em; }
+.fh-recovery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; }
+.fh-recovery code { font-size: 15px; color: #0f172a; letter-spacing: .04em; }
+/* Printing the account page prints only the recovery codes */
+@media print {
+  body * { visibility: hidden; }
+  #recoveryCodes, #recoveryCodes * { visibility: visible; }
+  #recoveryCodes { position: absolute; top: 0; left: 0; }
+}
+
+/* ---------- Dashboard reminders (two-step, backups) ---------- */
+.fh-todo { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.fh-todo__item { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; background: #fff8eb; border: 1px solid #f6d79b; color: #7a4b00; text-decoration: none; }
+.fh-todo__item:hover { background: #fff1d6; color: #5c3800; }
+.fh-todo__item > .bi:first-child { font-size: 22px; }
+.fh-todo__item small { color: #8a6a2c; }

@@ -485,6 +485,10 @@ function save_uploaded_image(string $field, string $folder): ?string
     if (!$src) {
         throw new RuntimeException('That image file appears to be damaged.');
     }
+    // Phone photos are often stored sideways with a "rotate me" tag; apply it so they show upright
+    if ($info[2] === IMAGETYPE_JPEG) {
+        $src = jpeg_apply_orientation($src, jpeg_orientation($file['tmp_name']));
+    }
 
     $w = imagesx($src);
     $h = imagesy($src);
@@ -505,6 +509,59 @@ function save_uploaded_image(string $field, string $folder): ?string
         throw new RuntimeException('The image could not be saved.');
     }
     return 'uploads/' . $folder . '/' . $name;
+}
+
+// EXIF orientation (1-8) of a JPEG, read directly so the exif extension isn't needed. 1 = upright.
+function jpeg_orientation(string $path): int
+{
+    $data = @file_get_contents($path, false, null, 0, 131072);
+    if ($data === false || substr($data, 0, 2) !== "\xFF\xD8") {
+        return 1;
+    }
+    $pos = 2;
+    $len = strlen($data);
+    while ($pos + 4 <= $len && $data[$pos] === "\xFF") {
+        $marker = ord($data[$pos + 1]);
+        $size = unpack('n', substr($data, $pos + 2, 2))[1];
+        if ($marker === 0xE1 && substr($data, $pos + 4, 6) === "Exif\0\0") {
+            $tiff = $pos + 10;
+            $le = substr($data, $tiff, 2) === 'II';
+            $u16 = fn($o) => unpack($le ? 'v' : 'n', substr($data, $o, 2) . "\0\0")[1];
+            $u32 = fn($o) => unpack($le ? 'V' : 'N', substr($data, $o, 4) . "\0\0\0\0")[1];
+            $ifd = $tiff + $u32($tiff + 4);
+            $count = $u16($ifd);
+            for ($i = 0; $i < $count && $ifd + 14 + $i * 12 <= $len; $i++) {
+                $entry = $ifd + 2 + $i * 12;
+                if ($u16($entry) === 0x0112) {
+                    $value = $u16($entry + 8);
+                    return $value >= 1 && $value <= 8 ? $value : 1;
+                }
+            }
+            return 1;
+        }
+        if ($marker === 0xDA) {
+            break; // image data starts; no EXIF block before it
+        }
+        $pos += 2 + $size;
+    }
+    return 1;
+}
+
+// Rotate/flip a GD image according to an EXIF orientation value
+function jpeg_apply_orientation($img, int $orientation)
+{
+    if (in_array($orientation, [2, 4, 5, 7], true)) {
+        imageflip($img, IMG_FLIP_HORIZONTAL);
+    }
+    $angle = [3 => 180, 4 => 180, 5 => 90, 6 => 270, 7 => 270, 8 => 90][$orientation] ?? 0;
+    if ($angle) {
+        $rotated = imagerotate($img, $angle, 0);
+        if ($rotated) {
+            imagedestroy($img);
+            $img = $rotated;
+        }
+    }
+    return $img;
 }
 
 // Unhandled enquiries and messages, for the admin sidebar badges (cached per request)

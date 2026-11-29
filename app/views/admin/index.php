@@ -40,6 +40,27 @@ $newTotal = $st['newEnquiries'] + $st['newMessages'];
             <?php endif; ?>
         </div>
 
+        <?php
+        $todo = [];
+        if (!$data['twostepOn']) {
+            $todo[] = ['account#twostep', 'bi-shield-lock', 'Turn on two-step login', 'Protects your account even if your password leaks.'];
+        }
+        if ($data['lastBackup'] !== null && time() - $data['lastBackup'] > 3 * 86400) {
+            $todo[] = ['backups', 'bi-archive', $data['lastBackup'] ? 'No backup for ' . floor((time() - $data['lastBackup']) / 86400) . ' days' : 'Make your first backup', 'Keep a copy of your leads and content.'];
+        }
+        ?>
+        <?php if ($todo): ?>
+            <div class="fh-todo mb-4">
+                <?php foreach ($todo as [$link, $icon, $title, $text]): ?>
+                    <a href="<?= URLROOT ?>/admin/<?= $link ?>" class="fh-todo__item">
+                        <i class="bi <?= $icon ?>" aria-hidden="true"></i>
+                        <span><strong class="d-block"><?= e($title) ?></strong><small><?= e($text) ?></small></span>
+                        <i class="bi bi-chevron-right ms-auto" aria-hidden="true"></i>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+
         <div class="row g-3 mb-4">
             <?php
             $cards = [

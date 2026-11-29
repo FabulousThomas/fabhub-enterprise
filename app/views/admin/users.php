@@ -32,6 +32,7 @@ $input = function ($name, $label, $type, $autocomplete) use ($err, $old) {
                                         <td>
                                             <strong class="d-block"><?= e($u->name) ?><?= (int) $u->id === $myId ? ' <span class="badge bg-dark ms-1">You</span>' : '' ?></strong>
                                             <small class="text-muted"><?= e($u->email) ?></small>
+                                            <?php if ($u->has_2fa): ?><small class="text-success-emphasis ms-1 text-nowrap" title="Two-step login is on"><i class="bi bi-shield-check"></i> Two-step</small><?php endif; ?>
                                         </td>
                                         <td>
                                             <?php if ((int) $u->id !== $myId && isset($data['roles'][$u->role])): ?>
@@ -51,6 +52,14 @@ $input = function ($name, $label, $type, $autocomplete) use ($err, $old) {
                                         </td>
                                         <td class="text-nowrap"><?= e(date('j M Y', strtotime($u->created_at))) ?></td>
                                         <td class="text-end">
+                                            <?php if ((int) $u->id !== $myId && $u->has_2fa): ?>
+                                                <form method="POST" class="d-inline" onsubmit="return confirm('Turn off two-step login for this person? Use this if they lost their phone and recovery codes. They can set it up again under My account.');">
+                                                    <?php csrf_input(); ?>
+                                                    <input type="hidden" name="op" value="reset2fa">
+                                                    <input type="hidden" name="id" value="<?= (int) $u->id ?>">
+                                                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Turn off their two-step login">Reset two-step</button>
+                                                </form>
+                                            <?php endif; ?>
                                             <?php if ((int) $u->id !== $myId): ?>
                                                 <form method="POST" class="d-inline" onsubmit="return confirm('Remove <?= e(addslashes(html_entity_decode($u->name))) ?>? They will no longer be able to sign in.');">
                                                     <?php csrf_input(); ?>
@@ -71,7 +80,7 @@ $input = function ($name, $label, $type, $autocomplete) use ($err, $old) {
             <div class="col-xl-5">
                 <div class="bg-light rounded p-4">
                     <h4 class="mb-1">Add a user</h4>
-                    <p class="text-muted mb-4">They can sign in at <code>/users/login</code>. Share the password with them privately and ask them to change it under My password.</p>
+                    <p class="text-muted mb-4">They can sign in at <code>/users/login</code>. Share the password with them privately and ask them to change it under My account (and turn on two-step login).</p>
                     <form method="POST" autocomplete="off">
                         <?php csrf_input(); ?>
                         <input type="hidden" name="op" value="add">

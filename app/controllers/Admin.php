@@ -20,6 +20,18 @@ class Admin extends Controller
             redirect('users/login');
         }
         $_SESSION['role'] = $me->role;
+
+        // Daily automatic backup, done after the page has been sent where the server allows it
+        register_shutdown_function(function () {
+            try {
+                if (function_exists('fastcgi_finish_request')) {
+                    fastcgi_finish_request();
+                }
+                Backup::runAutomaticIfDue();
+            } catch (Throwable $e) {
+                app_log('Automatic backup error: ' . $e->getMessage());
+            }
+        });
     }
 
     // Stop editors at admin-only pages (users, notification settings, activity log)
@@ -53,6 +65,9 @@ class Admin extends Controller
             ],
             'recentEnquiries' => $this->commonModel->select('SELECT * FROM `inquiry` ORDER BY `date` DESC, `id` DESC LIMIT 5'),
             'recentMessages' => $this->commonModel->select('SELECT * FROM `contact` ORDER BY `date` DESC, `id` DESC LIMIT 5'),
+            // Security reminders shown on the dashboard until done
+            'twostepOn' => (bool) $this->commonModel->selectSingle("SELECT `totp_secret` <> '' AS on2 FROM `users` WHERE `id` = :id", [':id' => (int) ($_SESSION['userid'] ?? 0)])->on2,
+            'lastBackup' => isAdmin() ? Backup::lastTime() : null,
         ];
 
         $this->view('admin/index', $this->data);
@@ -821,6 +836,80 @@ class Admin extends Controller
         return [$clean, $errors];
     }
 
+    /* ================= BACKUPS ================= */
+
+    // /admin/backups                  list, "Back up now", settings (admins only)
+    // /admin/backups/download/{name}  download one backup
+    // POST /admin/backups/{create|delete|email|settings}
+    public function backups($action = '', $name = '')
+    {
+        $this->requireAdmin();
+
+        if ($action === 'download') {
+            $path = Backup::path((string) $name);
+            if (!$path) {
+                flashToast('Not found', 'That backup no longer exists.', 'danger');
+                redirect('admin/backups');
+            }
+            log_activity('Downloaded backup', $name);
+            while (ob_get_level()) {
+                ob_end_clean();
+            }
+            header('Content-Type: application/zip');
+            header('Content-Disposition: attachment; filename="' . basename($path) . '"');
+            header('Content-Length: ' . filesize($path));
+            header('Cache-Control: no-store');
+            readfile($path);
+            exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+                flashToast('Error', 'Your session expired, please try again.', 'danger');
+                redirect('admin/backups');
+            }
+            $name = (string) ($_POST['name'] ?? '');
+            switch ($action) {
+                case 'create':
+                    [$ok, $result] = Backup::create();
+                    if ($ok) {
+                        log_activity('Made a backup', $result);
+                        flashToast('Backup ready', 'The backup was created. Download it to keep a copy off the server.', 'success');
+                    } else {
+                        flashToast('Backup failed', $result, 'danger');
+                    }
+                    break;
+                case 'delete':
+                    if (Backup::delete($name)) {
+                        log_activity('Deleted backup', $name);
+                        flashToast('Deleted', 'The backup was deleted.', 'success');
+                    }
+                    break;
+                case 'email':
+                    [$ok, $message] = Backup::emailCopy($name);
+                    if ($ok) {
+                        log_activity('Emailed backup', $name);
+                    }
+                    flashToast($ok ? 'Sent' : 'Not sent', $message, $ok ? 'success' : 'danger');
+                    break;
+                case 'settings':
+                    $on = !empty($_POST['backup_email']) ? '1' : '0';
+                    $this->commonModel->saveSetting('backup_email', $on, 'backups');
+                    log_activity('Updated backup settings', 'Email a copy: ' . ($on === '1' ? 'on' : 'off'));
+                    flashToast('Saved', 'Backup settings updated.', 'success');
+                    break;
+            }
+            redirect('admin/backups');
+        }
+
+        $this->view('admin/backups', [
+            'title' => 'Backups',
+            'backups' => Backup::all(),
+            'emailOn' => setting('backup_email') === '1',
+            'emailReady' => Notifier::emailConfigured(),
+        ]);
+    }
+
     /* ================= ACCOUNTS ================= */
 
     // /admin/account : change your own password
@@ -852,7 +941,86 @@ class Admin extends Controller
             alert('Error', $errors['form'] ?? reset($errors), 'danger');
         }
 
-        $this->view('admin/account', ['title' => 'My password', 'errors' => $errors]);
+        $me = $this->commonModel->selectSingle('SELECT `email`, `totp_secret`, `totp_recovery` FROM `users` WHERE `id` = :id', [':id' => (int) ($_SESSION['userid'] ?? 0)]);
+        $setupSecret = $_SESSION['totp_setup'] ?? '';
+        $newCodes = $_SESSION['totp_show_codes'] ?? [];
+        unset($_SESSION['totp_show_codes']); // recovery codes are shown once
+
+        $this->view('admin/account', [
+            'title' => 'My account',
+            'errors' => $errors,
+            'totpOn' => !empty($me->totp_secret),
+            'recoveryLeft' => count(json_decode((string) ($me->totp_recovery ?? ''), true) ?: []),
+            'setupSecret' => $setupSecret,
+            'setupUri' => $setupSecret ? Totp::uri($setupSecret, html_entity_decode($me->email ?? '', ENT_QUOTES, 'UTF-8'), preg_replace('/\s+(ENTERPRISE\s+)?LIMITED$/i', '', SITENAME)) : '',
+            'newCodes' => $newCodes,
+        ]);
+    }
+
+    /*
+     * Two-step login for your own account (POST only):
+     *   start    make a secret and show the QR code      confirm  check the first code, then turn it on
+     *   cancel   stop setting up                          codes    new recovery codes (needs password)
+     *   disable  turn it off (needs password)
+     */
+    public function twostep($action = '')
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify($_POST['csrf_token'] ?? null)) {
+            redirect('admin/account');
+        }
+        $myId = (int) ($_SESSION['userid'] ?? 0);
+        $me = $this->commonModel->selectSingle('SELECT * FROM `users` WHERE `id` = :id', [':id' => $myId]);
+        $passwordOk = fn() => password_verify((string) ($_POST['password'] ?? ''), $me->password);
+        $saveCodes = function () use ($myId) {
+            $codes = Totp::newRecoveryCodes();
+            $this->commonModel->update('UPDATE `users` SET `totp_recovery` = :r WHERE `id` = :id', [':r' => json_encode(array_map([Totp::class, 'hashRecovery'], $codes)), ':id' => $myId]);
+            $_SESSION['totp_show_codes'] = $codes;
+        };
+
+        switch ($action) {
+            case 'start':
+                if (empty($me->totp_secret)) {
+                    $_SESSION['totp_setup'] = Totp::newSecret();
+                }
+                break;
+            case 'cancel':
+                unset($_SESSION['totp_setup']);
+                break;
+            case 'confirm':
+                $secret = $_SESSION['totp_setup'] ?? '';
+                $step = $secret ? Totp::verify($secret, (string) ($_POST['code'] ?? '')) : 0;
+                if (!$step) {
+                    flashToast('Not turned on', 'That code did not match. Scan the QR code again and enter the newest code.', 'danger');
+                    break;
+                }
+                $this->commonModel->update('UPDATE `users` SET `totp_secret` = :s, `totp_last` = :t WHERE `id` = :id', [':s' => secret_encrypt($secret), ':t' => $step, ':id' => $myId]);
+                unset($_SESSION['totp_setup']);
+                $saveCodes();
+                log_activity('Turned on two-step login');
+                flashToast('Two-step login is on', 'Save your recovery codes somewhere safe.', 'success');
+                break;
+            case 'codes':
+                if (empty($me->totp_secret)) break;
+                if (!$passwordOk()) {
+                    flashToast('Not changed', 'Your password is incorrect.', 'danger');
+                    break;
+                }
+                $saveCodes();
+                log_activity('Made new recovery codes');
+                flashToast('New recovery codes', 'Your old recovery codes no longer work.', 'success');
+                break;
+            case 'disable':
+                if (empty($me->totp_secret)) break;
+                if (!$passwordOk()) {
+                    flashToast('Not changed', 'Your password is incorrect.', 'danger');
+                    break;
+                }
+                $this->commonModel->update("UPDATE `users` SET `totp_secret` = '', `totp_recovery` = NULL, `totp_last` = 0 WHERE `id` = :id", [':id' => $myId]);
+                log_activity('Turned off two-step login');
+                flashToast('Two-step login is off', 'You now sign in with your password only.', 'success');
+                break;
+        }
+        redirect('admin/account');
     }
 
     // /admin/users : list accounts, add admins/editors, change roles, remove accounts (admins only)
@@ -873,6 +1041,17 @@ class Admin extends Controller
             $myId = (int) ($_SESSION['userid'] ?? 0);
             $admins = (int) $this->commonModel->selectSingle("SELECT COUNT(*) AS n FROM `users` WHERE `role` = 'admin'")->n;
 
+            if ($op === 'reset2fa') {
+                $id = (int) ($_POST['id'] ?? 0);
+                $target = $userModel->getUserById($id);
+                if ($target && $id !== $myId && !empty($target->totp_secret)) {
+                    $this->commonModel->update("UPDATE `users` SET `totp_secret` = '', `totp_recovery` = NULL, `totp_last` = 0 WHERE `id` = :id", [':id' => $id]);
+                    log_activity('Reset two-step login', html_entity_decode($target->name, ENT_QUOTES, 'UTF-8') . ' (' . $target->email . ')');
+                    flashToast('Reset', 'Two-step login is off for that account. They sign in with their password and can set it up again.', 'success');
+                }
+                redirect('admin/users');
+            }
+
             if ($op === 'delete' || $op === 'role') {
                 $id = (int) ($_POST['id'] ?? 0);
                 $target = $userModel->getUserById($id);
@@ -887,6 +1066,7 @@ class Admin extends Controller
                     flashToast('Not changed', 'There must be at least one admin.', 'danger');
                 } elseif ($op === 'delete') {
                     $this->commonModel->delete('DELETE FROM `users` WHERE `id` = :id', [':id' => $id]);
+                    $this->commonModel->delete('DELETE FROM `password_resets` WHERE `user_id` = :id', [':id' => $id]);
                     log_activity('Removed account', $targetName . ' (' . $target->email . ')');
                     flashToast('Removed', 'Account removed.', 'success');
                 } elseif (isset($roles[$newRole]) && $newRole !== $target->role) {
@@ -937,7 +1117,7 @@ class Admin extends Controller
         $this->view('admin/users', [
             'title' => 'Users',
             'roles' => $roles,
-            'users' => $this->commonModel->select("SELECT `id`, `name`, `username`, `email`, `role`, `created_at` FROM `users` ORDER BY FIELD(`role`, 'admin', 'editor') = 0, FIELD(`role`, 'admin', 'editor'), `name`"),
+            'users' => $this->commonModel->select("SELECT `id`, `name`, `username`, `email`, `role`, `created_at`, `totp_secret` <> '' AS has_2fa FROM `users` ORDER BY FIELD(`role`, 'admin', 'editor') = 0, FIELD(`role`, 'admin', 'editor'), `name`"),
             'errors' => $errors,
             'old' => $old,
         ]);

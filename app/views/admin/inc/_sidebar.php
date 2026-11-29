@@ -49,10 +49,11 @@ $navLink = function ($path, $icon, $label, $badge = 0) use ($adminPath) {
       <?php if (isAdmin()) $navLink('site/notifications', 'bi-bell', 'Notifications'); ?>
 
       <div class="fh-side__label">Account</div>
-      <?php $navLink('account', 'bi-key', 'My password'); ?>
+      <?php $navLink('account', 'bi-person-lock', 'My account'); ?>
       <?php if (isAdmin()) {
          $navLink('users', 'bi-people', 'Users');
          $navLink('activity', 'bi-clock-history', 'Activity');
+         $navLink('backups', 'bi-archive', 'Backups');
       } ?>
    </nav>
 

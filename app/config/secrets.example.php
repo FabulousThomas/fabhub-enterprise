@@ -22,6 +22,9 @@ define('MY_EMAIL', 'you@example.com');
 // with the site when you move servers).
 // define('APP_KEY', 'a-long-random-string');
 
+// Time zone for dates on the site and in the admin panel (default Africa/Lagos)
+// define('APP_TIMEZONE', 'Africa/Lagos');
+
 // ---------------------------------------------------------------------------
 // EMAIL AND TELEGRAM NOTIFICATIONS
 // Set these up in the admin panel under Site > Notifications. The constants

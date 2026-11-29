@@ -139,6 +139,23 @@ function fh_run_schema(): bool
       PRIMARY KEY (`id`),
       KEY `created` (`created_at`)) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;");
 
+   // TWO-STEP LOGIN (schema 8): authenticator-app secret (encrypted), hashed recovery codes,
+   // and the last code's time step so a code can't be used twice
+   fh_add_column($conn, 'users', 'totp_secret', "VARCHAR(255) NOT NULL DEFAULT ''");
+   fh_add_column($conn, 'users', 'totp_recovery', "TEXT NULL");
+   fh_add_column($conn, 'users', 'totp_last', "BIGINT NOT NULL DEFAULT 0");
+
+   // PASSWORD RESET LINKS (schema 8): only a hash of each token is stored
+   $conn->query("CREATE TABLE IF NOT EXISTS `password_resets` (
+      `id` INT NOT NULL AUTO_INCREMENT,
+      `user_id` INT NOT NULL,
+      `token_hash` CHAR(64) NOT NULL,
+      `expires_at` DATETIME NOT NULL,
+      `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`),
+      UNIQUE KEY `token` (`token_hash`),
+      KEY `user` (`user_id`)) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;");
+
    // EDITABLE CONTENT (portfolio, FAQ, services, ...). `data` holds the item's fields as JSON.
    $conn->query("CREATE TABLE IF NOT EXISTS `content_items` (
       `id` INT NOT NULL AUTO_INCREMENT,

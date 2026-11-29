@@ -44,11 +44,12 @@ class Core
          if (!$this->isValidName($url[1])) {
             throw new Exception("Invalid method name: " . $url[1]);
          }
-         if (method_exists($this->currentController, $url[1])) {
+         // is_callable: only public methods are pages (private helpers can't be reached by URL)
+         if (is_callable([$this->currentController, $url[1]])) {
             $this->currentMethod = $url[1];
             unset($url[1]);
          } else {
-            throw new Exception("Method {$url[1]} not found in controller {$this->currentController}");
+            throw new Exception("Method {$url[1]} not found in controller " . get_class($this->currentController));
          }
       }
 

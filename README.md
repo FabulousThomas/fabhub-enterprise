@@ -62,6 +62,20 @@ Overall, the "core-php-mvc-framework" is a valuable resource for developers who 
 NOTE: IF YOUR SITE IS IN A FOLDER, PUT THE FOLDER NAME THUS: /folder name/public
 BUT IF YOUR SITE IS NOT IN A FOLDER, JUST LEAVE IT THUS: /public <=
 
+## Backups, monitoring and analytics
+
+- **Backups**: Admin › Backups. A zip of the database and uploaded images is made automatically once a day
+  when the dashboard is used (newest 14 kept, stored in `app/backups/`, which is never web-accessible and
+  not in git). For a fixed schedule, add a cron job (cPanel › Cron Jobs):
+  `0 2 * * * php /path/to/site/app/cli/backup.php` (add `--email` to email the database to the team).
+  Turn on "Email the database to the team" on the Backups page for an off-server copy.
+  Also keep a copy of `app/config/app_key.php`: it decrypts the SMTP/Telegram passwords saved in the dashboard.
+- **Uptime monitoring**: point UptimeRobot (or similar) at `https://your-domain/health`. It answers
+  `200 {"status":"ok"}` when the site and database work, and `503` when they don't.
+- **Analytics**: Admin › Search & sharing. Enter a Plausible domain (no cookies) and/or a Google Analytics 4
+  measurement ID. Tracking is skipped on sign-in pages and for signed-in staff.
+- **Time zone**: dates use `Africa/Lagos`; set `APP_TIMEZONE` in `secrets.php` to change it.
+
 ## Prerequisites for MsSQL
 
 Install SQL Server Drivers: You need the Microsoft Drivers for PHP for SQL Server. Install them via PECL or download from Microsoft’s site.

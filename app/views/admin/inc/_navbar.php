@@ -14,7 +14,7 @@
          <ul class="dropdown-menu dropdown-menu-end shadow border-0">
             <li><span class="dropdown-item-text small text-muted"><?= e($_SESSION['email'] ?? '') ?></span></li>
             <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item" href="<?= URLROOT ?>/admin/account"><i class="bi bi-key me-2"></i>My password</a></li>
+            <li><a class="dropdown-item" href="<?= URLROOT ?>/admin/account"><i class="bi bi-person-lock me-2"></i>My account</a></li>
             <li><a class="dropdown-item d-sm-none" href="<?= URLROOT ?>" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-2"></i>View site</a></li>
             <li>
                <form action="<?= URLROOT ?>/users/logout" method="POST" class="m-0">

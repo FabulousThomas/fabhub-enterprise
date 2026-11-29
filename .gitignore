@@ -12,3 +12,6 @@ public/assets/img/uploads/*
 
 # Encryption key for secrets saved in the admin panel (see app_key() in helpers.php)
 app/config/app_key.php
+
+# Backups made from the admin panel (contain all data; never commit)
+app/backups/

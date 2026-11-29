@@ -749,6 +749,10 @@ body .header .btn-getstarted { white-space: nowrap; }
 .fh-auth__switch { margin: 20px 0 0; text-align: center; font-size: 14.5px; color: var(--fh-muted); }
 .fh-auth__switch a { color: var(--fh-red); font-weight: 600; text-decoration: none; }
 .fh-auth-page #msg-flash { border-radius: 12px; font-size: 14.5px; }
+.fh-auth__link { font-size: 13.5px; color: var(--fh-red); font-weight: 600; text-decoration: none; }
+.fh-auth__link:hover { text-decoration: underline; }
+.fh-auth__form .fh-code-input { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 22px; letter-spacing: .2em; text-align: center; }
+.fh-auth__form .fh-code-input::placeholder { letter-spacing: .2em; opacity: .4; }
 @media (max-width: 991px) {
   .fh-auth { grid-template-columns: 1fr; }
   .fh-auth__side { padding: 28px 24px; gap: 20px; }
