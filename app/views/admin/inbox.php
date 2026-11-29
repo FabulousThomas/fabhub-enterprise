@@ -5,7 +5,7 @@
 $type = $data['type'];
 $base = URLROOT . '/admin/' . $type;
 $isEnquiries = $type === 'enquiries';
-$hasFilters = $data['q'] !== '' || $data['category'] !== '' || $data['filter'] !== 'all' || $data['stage'] !== '';
+$hasFilters = $data['q'] !== '' || $data['category'] !== '' || $data['source'] !== '' || $data['filter'] !== 'all' || $data['stage'] !== '';
 $stages = lead_stages();
 
 // Build a list URL keeping the current filters, with some values changed
@@ -15,6 +15,7 @@ $url = function (array $changes = [], string $path = '') use ($base, $data) {
         'status' => $data['filter'] === 'all' ? '' : $data['filter'],
         'stage' => $data['stage'],
         'category' => $data['category'],
+        'source' => $data['source'],
         'page' => $data['page'] > 1 ? $data['page'] : '',
     ], $changes), fn($v) => $v !== '' && $v !== null);
     return ($path ?: $base) . ($params ? '?' . http_build_query($params) : '');
@@ -60,6 +61,14 @@ $to = min($data['total'], $data['page'] * 20);
                         <?php endforeach; ?>
                     </select>
                 <?php endif; ?>
+                <?php if ($data['sources']): ?>
+                    <select name="source" class="form-select" aria-label="Source" onchange="this.form.submit()">
+                        <option value="">All sources</option>
+                        <?php foreach ($data['sources'] as $src): ?>
+                            <option value="<?= e($src) ?>" <?= $data['source'] === $src ? 'selected' : '' ?>><?= e($src) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php endif; ?>
                 <?php if ($data['stage'] !== ''): ?><input type="hidden" name="stage" value="<?= e($data['stage']) ?>"><?php endif; ?>
                 <button type="submit" class="btn btn-dark">Search</button>
                 <?php if ($hasFilters): ?>
@@ -75,7 +84,7 @@ $to = min($data['total'], $data['page'] * 20);
             <form method="POST" action="<?= URLROOT ?>/admin/bulk" id="fh-bulk-form" data-bulk-form>
                 <?php csrf_input(); ?>
                 <input type="hidden" name="type" value="<?= $type ?>">
-                <?php foreach (['q' => $data['q'], 'status' => $data['filter'] === 'all' ? '' : $data['filter'], 'stage' => $data['stage'], 'category' => $data['category'], 'page' => $data['page']] as $k => $v): ?>
+                <?php foreach (['q' => $data['q'], 'status' => $data['filter'] === 'all' ? '' : $data['filter'], 'stage' => $data['stage'], 'category' => $data['category'], 'source' => $data['source'], 'page' => $data['page']] as $k => $v): ?>
                     <input type="hidden" name="back[<?= $k ?>]" value="<?= e($v) ?>">
                 <?php endforeach; ?>
                 <div class="fh-bulk" data-bulk-bar hidden>

@@ -86,7 +86,7 @@ defined('ALLOW_REGISTRATION') || define('ALLOW_REGISTRATION', false);
 // DATABASE SETUP
 // Tables are created by app/config/schema.php. It runs once per schema version (and again
 // whenever SCHEMA_VERSION is bumped), not on every request.
-define('SCHEMA_VERSION', 8);
+define('SCHEMA_VERSION', 9);
 $schemaMarker = APPROOT . '/logs/schema-v' . SCHEMA_VERSION;
 if (!file_exists($schemaMarker)) {
    require_once __DIR__ . '/schema.php';

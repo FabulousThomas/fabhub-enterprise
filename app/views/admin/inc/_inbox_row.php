@@ -17,6 +17,7 @@ $link = URLROOT . '/admin/item/' . $type . '/' . (int) $row->id;
         <a href="<?= $link ?>" class="text-decoration-none text-reset">
             <strong class="d-block"><?= e($row->name) ?></strong>
             <small class="text-muted"><?= e($row->email) ?></small>
+            <?php if (!empty($row->source)): ?><small class="fh-src" title="Came from <?= e(lead_source_text($row)) ?>"><i class="bi bi-signpost" aria-hidden="true"></i> <?= e($row->source) ?></small><?php endif; ?>
         </a>
     </td>
     <td class="fh-col-topic"><?= e($topic) ?></td>

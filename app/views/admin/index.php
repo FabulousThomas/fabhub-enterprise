@@ -95,6 +95,39 @@ $newTotal = $st['newEnquiries'] + $st['newMessages'];
             </div>
         </div>
 
+        <?php if ($data['sources']):
+            $maxSource = max(array_map(fn($r) => (int) $r->total, $data['sources'])); ?>
+            <div class="bg-light rounded p-4 mb-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h6 class="mb-0">Where leads come from <small class="text-muted fw-normal">· last 90 days</small></h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0 fh-sources">
+                        <thead><tr><th>Source</th><th class="w-50"><span class="visually-hidden">Share</span></th><th class="text-end">Enquiries</th><th class="text-end">Messages</th><th class="text-end">Won</th></tr></thead>
+                        <tbody>
+                            <?php foreach ($data['sources'] as $r):
+                                $label = $r->source !== '' ? $r->source : 'Not recorded'; ?>
+                                <tr>
+                                    <td class="text-nowrap">
+                                        <?php if ($r->source !== ''): ?>
+                                            <a href="<?= URLROOT ?>/admin/enquiries?<?= e(http_build_query(['source' => $r->source])) ?>" class="text-reset text-decoration-none fw-semibold"><?= e($label) ?></a>
+                                        <?php else: ?>
+                                            <span class="text-muted"><?= e($label) ?></span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td><div class="fh-bar" role="presentation"><span style="width: <?= round((int) $r->total / $maxSource * 100) ?>%"></span></div></td>
+                                    <td class="text-end"><?= (int) $r->enquiries ?></td>
+                                    <td class="text-end"><?= (int) $r->messages ?></td>
+                                    <td class="text-end"><?= (int) $r->won ? '<strong class="text-success">' . (int) $r->won . '</strong>' : '<span class="text-muted">0</span>' ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="small text-muted mb-0 mt-2">Tip: add <code>?utm_source=linkedin&amp;utm_campaign=launch</code> to links you share, so they show up here by name.</p>
+            </div>
+        <?php endif; ?>
+
         <div class="row g-4">
             <?php foreach ([['enquiries', 'Recent enquiries', $data['recentEnquiries'], 'Category'], ['messages', 'Recent messages', $data['recentMessages'], 'Subject']] as [$type, $heading, $rows, $topicLabel]): ?>
                 <div class="col-12">

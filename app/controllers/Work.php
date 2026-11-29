@@ -31,6 +31,9 @@ class Work extends Controller
         $this->view('work_project', [
             'title' => ($project['name'] ?? 'Project') . ' case study',
             'description' => $project['summary'] ?? setting('seo_description'),
+            'share_image' => $project['image'] ?? '',
+            'og_type' => 'article',
+            'schema' => [schema_breadcrumbs([['Home', ''], [$project['name'] ?? 'Project', substr(project_url($project), strlen(URLROOT) + 1)]])],
             'project' => $project,
             'next' => count($projects) > 1 ? $next : null,
         ]);

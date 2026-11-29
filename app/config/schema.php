@@ -156,6 +156,15 @@ function fh_run_schema(): bool
       UNIQUE KEY `token` (`token_hash`),
       KEY `user` (`user_id`)) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;");
 
+   // LEAD SOURCE (schema 9): where each enquiry/message came from (see lead_source_capture())
+   foreach (['inquiry', 'contact'] as $table) {
+      fh_add_column($conn, $table, 'source', "VARCHAR(100) NOT NULL DEFAULT ''");
+      fh_add_column($conn, $table, 'medium', "VARCHAR(100) NOT NULL DEFAULT ''");
+      fh_add_column($conn, $table, 'campaign', "VARCHAR(150) NOT NULL DEFAULT ''");
+      fh_add_column($conn, $table, 'referrer', "VARCHAR(255) NOT NULL DEFAULT ''");
+      fh_add_column($conn, $table, 'landing', "VARCHAR(255) NOT NULL DEFAULT ''");
+   }
+
    // EDITABLE CONTENT (portfolio, FAQ, services, ...). `data` holds the item's fields as JSON.
    $conn->query("CREATE TABLE IF NOT EXISTS `content_items` (
       `id` INT NOT NULL AUTO_INCREMENT,

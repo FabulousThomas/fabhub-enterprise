@@ -65,6 +65,11 @@ class Admin extends Controller
             ],
             'recentEnquiries' => $this->commonModel->select('SELECT * FROM `inquiry` ORDER BY `date` DESC, `id` DESC LIMIT 5'),
             'recentMessages' => $this->commonModel->select('SELECT * FROM `contact` ORDER BY `date` DESC, `id` DESC LIMIT 5'),
+            // Where leads came from in the last 90 days, with how many were won
+            'sources' => $this->commonModel->select("SELECT `source`, SUM(`t` = 'e') AS enquiries, SUM(`t` = 'm') AS messages, SUM(`stage` = 'won') AS won, COUNT(*) AS total
+                FROM (SELECT `source`, `stage`, 'e' AS t FROM `inquiry` WHERE `date` >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
+                      UNION ALL SELECT `source`, `stage`, 'm' AS t FROM `contact` WHERE `date` >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)) AS x
+                GROUP BY `source` ORDER BY total DESC, `source` LIMIT 8"),
             // Security reminders shown on the dashboard until done
             'twostepOn' => (bool) $this->commonModel->selectSingle("SELECT `totp_secret` <> '' AS on2 FROM `users` WHERE `id` = :id", [':id' => (int) ($_SESSION['userid'] ?? 0)])->on2,
             'lastBackup' => isAdmin() ? Backup::lastTime() : null,
@@ -94,6 +99,7 @@ class Admin extends Controller
         $status = in_array($_GET['status'] ?? '', ['new', 'handled'], true) ? $_GET['status'] : 'all';
         $stage = array_key_exists($_GET['stage'] ?? '', lead_stages()) ? $_GET['stage'] : '';
         $category = $type === 'enquiries' ? mb_substr(trim((string) ($_GET['category'] ?? '')), 0, 100) : '';
+        $source = mb_substr(trim((string) ($_GET['source'] ?? '')), 0, 100);
 
         $where = [];
         $params = [];
@@ -122,8 +128,12 @@ class Admin extends Controller
             $where[] = '`category` = :category';
             $params[':category'] = $category;
         }
+        if ($source !== '') {
+            $where[] = '`source` = :source';
+            $params[':source'] = $source;
+        }
         return [$where ? 'WHERE ' . implode(' AND ', $where) : '', $params,
-            ['q' => $q, 'status' => $status, 'stage' => $stage, 'category' => $category]];
+            ['q' => $q, 'status' => $status, 'stage' => $stage, 'category' => $category, 'source' => $source]];
     }
 
     // List with search (?q=), status (?status=new|handled), stage (?stage=), category and paging (?page=)
@@ -147,6 +157,8 @@ class Admin extends Controller
             ? array_column($this->commonModel->select("SELECT DISTINCT `category` FROM `inquiry` WHERE `category` <> '' ORDER BY `category`"), 'category')
             : [];
 
+        $sources = array_column($this->commonModel->select("SELECT DISTINCT `source` FROM `$table` WHERE `source` <> '' ORDER BY `source`"), 'source');
+
         // Count per stage, for the stage tabs
         $stageCounts = [];
         foreach ($this->commonModel->select("SELECT `stage`, COUNT(*) AS n FROM `$table` GROUP BY `stage`") as $r) {
@@ -161,6 +173,8 @@ class Admin extends Controller
             'q' => $f['q'],
             'category' => $f['category'],
             'categories' => $categories,
+            'source' => $f['source'],
+            'sources' => $sources,
             'stageCounts' => $stageCounts,
             'rows' => $rows,
             'total' => $total,
@@ -184,6 +198,7 @@ class Admin extends Controller
                'category' => 'Service', 'budget' => 'Budget', 'timeline' => 'Timeline', 'message' => 'Message']
             : ['invoice' => 'Reference', 'date' => 'Date', 'stage' => 'Stage', 'name' => 'Name', 'email' => 'Email',
                'subject' => 'Subject', 'message' => 'Message'];
+        $columns += ['source' => 'Source', 'medium' => 'Medium', 'campaign' => 'Campaign', 'referrer' => 'Referring site', 'landing' => 'Landing page'];
         $stages = lead_stages();
 
         log_activity('Exported ' . strtolower($cfg['label']) . ' to CSV', count($rows) . ' rows');
@@ -282,7 +297,7 @@ class Admin extends Controller
         $op = $_POST['op'] ?? '';
         $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['ids'] ?? [])), fn($id) => $id > 0)));
         // Return to the same filtered list afterwards (only our own query keys are kept)
-        $back = http_build_query(array_intersect_key((array) ($_POST['back'] ?? []), array_flip(['q', 'status', 'stage', 'category', 'page'])));
+        $back = http_build_query(array_intersect_key((array) ($_POST['back'] ?? []), array_flip(['q', 'status', 'stage', 'category', 'source', 'page'])));
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify($_POST['csrf_token'] ?? null) || !isset(self::INBOX[$type])) {
             flashToast('Error', 'That action could not be completed. Please try again.', 'danger');

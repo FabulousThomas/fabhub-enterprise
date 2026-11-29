@@ -16,3 +16,6 @@ spl_autoload_register(function ($className) {
       require_once $file;
    }
 });
+
+// Remember where this visitor came from (shown with their enquiry or message)
+lead_source_capture();

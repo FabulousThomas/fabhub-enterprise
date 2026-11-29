@@ -20,6 +20,7 @@ class Index extends Controller
         $this->data = [
             'title' => setting('seo_home_title'),
             'description' => setting('seo_description'),
+            'schema' => array_values(array_filter([schema_organization(), schema_website(), schema_faq()])),
         ];
 
         $this->view('index', $this->data);

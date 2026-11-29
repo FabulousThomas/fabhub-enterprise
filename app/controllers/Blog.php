@@ -17,6 +17,8 @@ class Blog extends Controller
         $this->view('blog', [
             'title' => 'Insights',
             'description' => 'Articles and insights on AI, cloud and software from ' . SITENAME . '.',
+            'canonical' => 'blog' . ($page > 1 ? '?page=' . $page : ''),
+            'schema' => [schema_breadcrumbs([['Home', ''], ['Insights', 'blog']])],
             'posts' => array_slice($posts, ($page - 1) * self::PER_PAGE, self::PER_PAGE),
             'page' => $page,
             'pages' => $pages,
@@ -44,6 +46,9 @@ class Blog extends Controller
             'title' => $post['title'] ?? 'Post',
             'description' => $post['excerpt'] ?? setting('seo_description'),
             'share_image' => $post['cover'] ?? '',
+            'og_type' => 'article',
+            'published' => ($post['date'] ?? '') . 'T09:00:00' . date('P'),
+            'schema' => [schema_post($post), schema_breadcrumbs([['Home', ''], ['Insights', 'blog'], [$post['title'] ?? 'Post', substr(post_url($post), strlen(URLROOT) + 1)]])],
             'post' => $post,
             'more' => array_slice($more, 0, 3),
         ]);

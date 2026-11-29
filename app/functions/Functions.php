@@ -52,10 +52,21 @@ class Functions extends Controller
       return false;
    }
 
+   // Where the visitor came from (see lead_source_capture()), as insert parameters
+   private function sourceParams(): array
+   {
+      $params = [];
+      foreach (lead_source() as $col => $value) {
+         $params[':' . $col] = $value;
+      }
+      return $params;
+   }
+
    // === INQUIRY ===
    public function inquiry()
    {
-       $query = 'INSERT INTO inquiry (invoice, name, email, phone, category, budget, timeline, message) VALUES (:invoice, :name, :email, :phone, :category, :budget, :timeline, :message)';
+      $query = 'INSERT INTO inquiry (invoice, name, email, phone, category, budget, timeline, message, source, medium, campaign, referrer, landing)
+         VALUES (:invoice, :name, :email, :phone, :category, :budget, :timeline, :message, :source, :medium, :campaign, :referrer, :landing)';
       $this->data = [
          ':invoice' => 'FE' . random_num(5),
          ':name' => $this->formData['name'],
@@ -65,7 +76,7 @@ class Functions extends Controller
          ':budget' => $this->formData['budget'] ?? '',
          ':timeline' => $this->formData['timeline'] ?? '',
          ':message' => $this->formData['message'],
-      ];
+      ] + $this->sourceParams();
 
       // Your code goes here to process the inquiry form submission.
       if ($this->pageModel->insert($query, $this->data)) {
@@ -92,6 +103,7 @@ class Functions extends Controller
             'Service' => $this->formData['category'] ?? '',
             'Budget' => $this->formData['budget'] ?? '',
             'Timeline' => $this->formData['timeline'] ?? '',
+            'Came from' => lead_source_text((object) lead_source()),
          ],
          'message' => $this->formData['message'],
       ], URLROOT . '/admin/item/enquiries/' . $id);
@@ -101,14 +113,15 @@ class Functions extends Controller
    public function contact()
    {
 
-      $query = 'INSERT INTO contact (invoice, name, email, subject, message) VALUES (:invoice, :name, :email, :subject, :message)';
+      $query = 'INSERT INTO contact (invoice, name, email, subject, message, source, medium, campaign, referrer, landing)
+         VALUES (:invoice, :name, :email, :subject, :message, :source, :medium, :campaign, :referrer, :landing)';
       $this->data = [
          ':invoice' => 'FE' . random_num(5),
          ':name' => $this->formData['name'],
          ':email' => $this->formData['email'],
          ':subject' => $this->formData['subject'],
          ':message' => $this->formData['message'],
-      ];
+      ] + $this->sourceParams();
 
       // Your code goes here to process the inquiry form submission.
       if ($this->pageModel->insert($query, $this->data)) {
@@ -130,7 +143,7 @@ class Functions extends Controller
          'name' => $this->formData['name'],
          'email' => $this->formData['email'],
          'reference' => $this->data[':invoice'],
-         'fields' => ['Subject' => $this->formData['subject'] ?? ''],
+         'fields' => ['Subject' => $this->formData['subject'] ?? '', 'Came from' => lead_source_text((object) lead_source())],
          'message' => $this->formData['message'],
       ], URLROOT . '/admin/item/messages/' . $id);
    }

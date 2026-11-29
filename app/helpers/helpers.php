@@ -430,7 +430,7 @@ function content_items(string $type, bool $includeHidden = false): array
         $db->bind(':t', $type);
         $cache[$cacheKey] = array_map(function ($row) {
             $data = json_decode($row->data, true) ?: [];
-            return $data + ['id' => (int) $row->id, 'visible' => (int) $row->visible, 'sort_order' => (int) $row->sort_order];
+            return $data + ['id' => (int) $row->id, 'visible' => (int) $row->visible, 'sort_order' => (int) $row->sort_order, 'updated_at' => (string) $row->updated_at];
         }, $db->resultSet());
     }
     return $cache[$cacheKey];
@@ -835,4 +835,254 @@ function render_article(string $text): string
         $flush();
     }
     return $out;
+}
+
+/* ---------------- Lead source tracking ---------------- */
+
+/*
+ * Remember where a visitor came from (kept in their session, no extra cookie), so enquiries
+ * and messages can show it: UTM tags from campaign links win; otherwise the referring site;
+ * otherwise "Direct". The first source is kept for the visit, unless a new campaign link is used.
+ * Called once per request from bootstrap.php.
+ */
+function lead_source_capture(): void
+{
+    if (PHP_SAPI === 'cli' || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET' || session_status() !== PHP_SESSION_ACTIVE) {
+        return;
+    }
+    $path = trim((string) ($_GET['url'] ?? ''), '/');
+    if (preg_match('#^(admin|users|health|seo|robots|sitemap)\b#i', $path)) {
+        return;
+    }
+
+    $clean = fn($v, $max) => mb_substr(trim(preg_replace('/[^\p{L}\p{N} _.\-+\/|:@]/u', '', (string) $v)), 0, $max);
+    $utm = [
+        'source' => $clean($_GET['utm_source'] ?? '', 100),
+        'medium' => $clean($_GET['utm_medium'] ?? '', 100),
+        'campaign' => $clean($_GET['utm_campaign'] ?? '', 150),
+    ];
+    $hasUtm = $utm['source'] !== '' || $utm['campaign'] !== '';
+    if (!empty($_SESSION['lead_src']) && !$hasUtm) {
+        return;
+    }
+
+    // Referring site: host only (paths and search terms can hold personal data)
+    $refHost = strtolower((string) parse_url((string) ($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_HOST));
+    $refHost = preg_replace('/[^a-z0-9.-]/', '', $refHost);
+    $ownHost = strtolower((string) parse_url(URLROOT, PHP_URL_HOST));
+    if ($refHost === $ownHost || $refHost === 'www.' . $ownHost || 'www.' . $refHost === $ownHost) {
+        $refHost = '';
+    }
+
+    if ($hasUtm) {
+        $source = $utm['source'] !== '' ? lead_source_name($utm['source']) : ($refHost !== '' ? lead_source_classify($refHost)[0] : 'Campaign');
+        $medium = $utm['medium'] !== '' ? $utm['medium'] : 'campaign';
+    } elseif ($refHost !== '') {
+        [$source, $medium] = lead_source_classify($refHost);
+    } else {
+        $source = 'Direct';
+        $medium = 'none';
+    }
+
+    $_SESSION['lead_src'] = [
+        'source' => $source,
+        'medium' => $medium,
+        'campaign' => $utm['campaign'],
+        'referrer' => mb_substr($refHost, 0, 255),
+        'landing' => mb_substr('/' . preg_replace('#[^A-Za-z0-9/_.-]#', '', $path), 0, 255),
+    ];
+}
+
+// Friendly name and medium for a referring site, e.g. "www.google.com.ng" -> ['Google', 'organic']
+function lead_source_classify(string $host): array
+{
+    $known = [
+        '/(^|\.)google\./' => ['Google', 'organic'],
+        '/(^|\.)bing\.com$/' => ['Bing', 'organic'],
+        '/(^|\.)duckduckgo\.com$/' => ['DuckDuckGo', 'organic'],
+        '/(^|\.)yahoo\./' => ['Yahoo', 'organic'],
+        '/(^|\.)(chatgpt\.com|openai\.com)$/' => ['ChatGPT', 'ai'],
+        '/(^|\.)perplexity\.ai$/' => ['Perplexity', 'ai'],
+        '/(^|\.)(linkedin\.com|lnkd\.in)$/' => ['LinkedIn', 'social'],
+        '/(^|\.)(facebook\.com|fb\.com|fb\.me)$/' => ['Facebook', 'social'],
+        '/(^|\.)instagram\.com$/' => ['Instagram', 'social'],
+        '/(^|\.)(t\.co|twitter\.com|x\.com)$/' => ['X (Twitter)', 'social'],
+        '/(^|\.)(whatsapp\.com|wa\.me)$/' => ['WhatsApp', 'social'],
+        '/(^|\.)(youtube\.com|youtu\.be)$/' => ['YouTube', 'social'],
+        '/(^|\.)tiktok\.com$/' => ['TikTok', 'social'],
+        '/(^|\.)github\.com$/' => ['GitHub', 'referral'],
+    ];
+    foreach ($known as $pattern => $result) {
+        if (preg_match($pattern, $host)) {
+            return $result;
+        }
+    }
+    return [preg_replace('/^www\./', '', $host), 'referral'];
+}
+
+// One spelling per well-known source, so "linkedin" from a campaign tag and a LinkedIn referral group together
+function lead_source_name(string $utmSource): string
+{
+    $key = strtolower(preg_replace('/[^a-z0-9]/i', '', $utmSource));
+    $names = [
+        'google' => 'Google', 'bing' => 'Bing', 'linkedin' => 'LinkedIn', 'facebook' => 'Facebook', 'fb' => 'Facebook',
+        'instagram' => 'Instagram', 'ig' => 'Instagram', 'twitter' => 'X (Twitter)', 'x' => 'X (Twitter)',
+        'whatsapp' => 'WhatsApp', 'wa' => 'WhatsApp', 'youtube' => 'YouTube', 'tiktok' => 'TikTok', 'chatgpt' => 'ChatGPT',
+        'email' => 'Email', 'newsletter' => 'Newsletter',
+    ];
+    return $names[$key] ?? $utmSource;
+}
+
+// Source details for a new enquiry/message, as columns => values
+function lead_source(): array
+{
+    $s = $_SESSION['lead_src'] ?? [];
+    return [
+        'source' => (string) ($s['source'] ?? 'Unknown'),
+        'medium' => (string) ($s['medium'] ?? ''),
+        'campaign' => (string) ($s['campaign'] ?? ''),
+        'referrer' => (string) ($s['referrer'] ?? ''),
+        'landing' => (string) ($s['landing'] ?? ''),
+    ];
+}
+
+// One-line description of where a lead came from, e.g. "Google · organic" or "newsletter · email · black-friday"
+function lead_source_text(object $row): string
+{
+    $source = trim((string) ($row->source ?? ''));
+    if ($source === '') {
+        return 'Not recorded';
+    }
+    $parts = [$source];
+    $medium = trim((string) ($row->medium ?? ''));
+    if ($medium !== '' && $medium !== 'none') {
+        $parts[] = $medium;
+    }
+    if (trim((string) ($row->campaign ?? '')) !== '') {
+        $parts[] = $row->campaign;
+    }
+    return implode(' · ', $parts);
+}
+
+/* ---------------- Search engines and link previews ---------------- */
+
+// Plain one-line text from stored content (entities decoded, tags and extra spaces removed), cut at a word
+function plain_text(string $text, int $max = 0): string
+{
+    $text = trim(preg_replace('/\s+/u', ' ', strip_tags(html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'))));
+    if ($max && mb_strlen($text) > $max) {
+        $cut = mb_substr($text, 0, $max - 1);
+        $space = mb_strrpos($cut, ' ');
+        $text = rtrim($space > $max * 0.6 ? mb_substr($cut, 0, $space) : $cut, ' ,.;:-') . '…';
+    }
+    return $text;
+}
+
+/*
+ * Everything head.php needs for search engines and link previews. Controllers may pass in $data:
+ *   description, share_image, og_type ('article'), published (ISO date), canonical (path, may include ?page=N),
+ *   noindex (true), schema (list of extra structured-data objects)
+ */
+function page_meta(array $data): array
+{
+    $path = trim(preg_replace('#[^A-Za-z0-9/_.-]#', '', (string) ($_GET['url'] ?? '')), '/');
+    $canonical = isset($data['canonical']) ? ltrim((string) $data['canonical'], '/') : $path;
+
+    return [
+        'description' => plain_text(($data['description'] ?? '') !== '' ? $data['description'] : setting('seo_description'), 160),
+        'url' => URLROOT . '/' . $canonical,
+        'image' => img_url(!empty($data['share_image']) ? $data['share_image'] : setting('seo_share_image')),
+        'type' => $data['og_type'] ?? 'website',
+        // Sign-in pages, old template pages and error pages stay out of search results
+        'noindex' => !empty($data['noindex']) || preg_match('#^(users|pages)(/|$)#i', $path) || http_response_code() >= 400,
+        'schema' => $data['schema'] ?? [],
+    ];
+}
+
+// Structured data: the company (name, logo, contact details, social profiles)
+function schema_organization(): array
+{
+    $org = [
+        '@context' => 'https://schema.org',
+        '@type' => 'Organization',
+        '@id' => URLROOT . '/#organization',
+        'name' => SITENAME,
+        'url' => URLROOT . '/',
+        'logo' => img_url('logo/fabhub-logo-1.png'),
+        'description' => plain_text(setting('seo_description')),
+    ];
+    $email = plain_text(setting('contact_email'));
+    $phone = plain_text(setting('contact_phone'));
+    $address = plain_text(setting('contact_address'));
+    if ($email !== '') $org['email'] = $email;
+    if ($phone !== '') $org['telephone'] = $phone;
+    if ($address !== '') {
+        $org['address'] = ['@type' => 'PostalAddress', 'streetAddress' => $address, 'addressCountry' => 'NG'];
+    }
+    if ($email !== '' || $phone !== '') {
+        $org['contactPoint'] = array_filter(['@type' => 'ContactPoint', 'contactType' => 'sales', 'email' => $email, 'telephone' => $phone, 'areaServed' => 'Worldwide']);
+    }
+    $social = array_values(array_filter(array_map(fn($k) => plain_text(setting($k)), ['social_linkedin', 'social_x', 'social_facebook', 'social_instagram'])));
+    if ($social) $org['sameAs'] = $social;
+    return $org;
+}
+
+// Structured data: the website itself
+function schema_website(): array
+{
+    return ['@context' => 'https://schema.org', '@type' => 'WebSite', '@id' => URLROOT . '/#website', 'name' => SITENAME, 'url' => URLROOT . '/', 'publisher' => ['@id' => URLROOT . '/#organization']];
+}
+
+// Structured data: the FAQ section (only when it is shown on the page)
+function schema_faq(): ?array
+{
+    $faqs = setting_on('show_faq') ? content_items('faq') : [];
+    if (!$faqs) {
+        return null;
+    }
+    return [
+        '@context' => 'https://schema.org',
+        '@type' => 'FAQPage',
+        'mainEntity' => array_map(fn($f) => [
+            '@type' => 'Question',
+            'name' => plain_text($f['question'] ?? ''),
+            'acceptedAnswer' => ['@type' => 'Answer', 'text' => plain_text($f['answer'] ?? '')],
+        ], $faqs),
+    ];
+}
+
+// Structured data: breadcrumb trail, e.g. [['Home', ''], ['Insights', 'blog'], ['Post title', 'blog/post/1/x']]
+function schema_breadcrumbs(array $trail): array
+{
+    $items = [];
+    foreach (array_values($trail) as $i => [$name, $path]) {
+        $items[] = ['@type' => 'ListItem', 'position' => $i + 1, 'name' => plain_text($name), 'item' => URLROOT . '/' . ltrim($path, '/')];
+    }
+    return ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $items];
+}
+
+// Structured data: one blog post
+function schema_post(array $post): array
+{
+    $url = post_url($post);
+    $schema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'BlogPosting',
+        'headline' => plain_text($post['title'] ?? '', 110),
+        'description' => plain_text($post['excerpt'] ?? ''),
+        'datePublished' => ($post['date'] ?? date('Y-m-d')) . 'T09:00:00' . date('P'),
+        'dateModified' => !empty($post['updated_at']) ? date('c', strtotime($post['updated_at'])) : ($post['date'] ?? date('Y-m-d')) . 'T09:00:00' . date('P'),
+        'mainEntityOfPage' => $url,
+        'url' => $url,
+        'author' => plain_text($post['author'] ?? '') !== ''
+            ? ['@type' => 'Person', 'name' => plain_text($post['author'])]
+            : ['@id' => URLROOT . '/#organization'],
+        'publisher' => ['@id' => URLROOT . '/#organization'],
+        'image' => img_url(!empty($post['cover']) ? $post['cover'] : setting('seo_share_image')),
+        'wordCount' => str_word_count(plain_text($post['body'] ?? '')),
+    ];
+    if (!empty($post['tags'])) {
+        $schema['keywords'] = implode(', ', array_map('plain_text', (array) $post['tags']));
+    }
+    return $schema;
 }

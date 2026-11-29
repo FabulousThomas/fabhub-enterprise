@@ -16,16 +16,35 @@
       document.documentElement.setAttribute('data-bs-theme', t);
     })();
   </script>
-  <meta name="description" content="<?= e($data['description'] ?? setting('seo_description')) ?>">
+  <?php
+  $meta = page_meta($data ?? []);
+  ?>
+  <meta name="description" content="<?= e($meta['description']) ?>">
   <meta name="theme-color" content="#0b1020">
+  <?php if ($meta['noindex']): ?>
+  <meta name="robots" content="noindex">
+  <?php else: ?>
+  <link rel="canonical" href="<?= e($meta['url']) ?>">
+  <?php endif; ?>
 
   <!-- Link previews (WhatsApp, LinkedIn, X, etc.) -->
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="<?= e($meta['type']) ?>">
   <meta property="og:site_name" content="<?= e(SITENAME) ?>">
   <meta property="og:title" content="<?= e($pageTitle) ?>">
-  <meta property="og:description" content="<?= e(setting('seo_description')) ?>">
-  <meta property="og:image" content="<?= e(img_url(!empty($data['share_image']) ? $data['share_image'] : setting('seo_share_image'))) ?>">
+  <meta property="og:description" content="<?= e($meta['description']) ?>">
+  <meta property="og:url" content="<?= e($meta['url']) ?>">
+  <meta property="og:image" content="<?= e($meta['image']) ?>">
+  <meta property="og:locale" content="en_NG">
+  <?php if (!empty($data['published'])): ?>
+  <meta property="article:published_time" content="<?= e($data['published']) ?>">
+  <?php endif; ?>
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<?= e($pageTitle) ?>">
+  <meta name="twitter:description" content="<?= e($meta['description']) ?>">
+  <meta name="twitter:image" content="<?= e($meta['image']) ?>">
+  <?php foreach ($meta['schema'] as $schema): ?>
+  <script type="application/ld+json"><?= json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+  <?php endforeach; ?>
 
   <?php require_once APPROOT . "/views/inc/links.php"; ?>
 

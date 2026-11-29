@@ -146,6 +146,18 @@ $firstName = explode(' ', trim(html_entity_decode((string) $item->name, ENT_QUOT
                     <?php endif; ?>
                 </div>
 
+                <div class="bg-light rounded p-4 mb-4">
+                    <h6 class="mb-3">Came from</h6>
+                    <?php if (empty($item->source)): ?>
+                        <p class="mb-0 text-muted small">Not recorded (received before source tracking was added).</p>
+                    <?php else: ?>
+                        <p class="mb-1"><strong><?= e($item->source) ?></strong><?= !empty($item->medium) && $item->medium !== 'none' ? ' <span class="text-muted">· ' . e($item->medium) . '</span>' : '' ?></p>
+                        <?php if (!empty($item->campaign)): ?><p class="mb-1"><span class="text-muted">Campaign:</span> <?= e($item->campaign) ?></p><?php endif; ?>
+                        <?php if (!empty($item->referrer)): ?><p class="mb-1"><span class="text-muted">Referring site:</span> <?= e($item->referrer) ?></p><?php endif; ?>
+                        <?php if (!empty($item->landing)): ?><p class="mb-0"><span class="text-muted">First page:</span> <?= e($item->landing) ?></p><?php endif; ?>
+                    <?php endif; ?>
+                </div>
+
                 <?php if ($isEnquiry && (!empty($item->budget) || !empty($item->timeline))): ?>
                     <div class="bg-light rounded p-4 mb-4">
                         <h6 class="mb-3">Project</h6>
