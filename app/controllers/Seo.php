@@ -42,6 +42,14 @@ class Seo extends Controller
             $loc = htmlspecialchars(URLROOT . '/' . $path, ENT_XML1);
             echo "  <url><loc>$loc</loc><lastmod>$lastmod</lastmod><changefreq>$freq</changefreq><priority>$priority</priority></url>\n";
         }
+        // Blog listing and posts
+        if ($posts = published_posts()) {
+            echo '  <url><loc>' . htmlspecialchars(URLROOT . '/blog', ENT_XML1) . '</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>' . "\n";
+            foreach ($posts as $post) {
+                $loc = htmlspecialchars(post_url($post), ENT_XML1);
+                echo "  <url><loc>$loc</loc><lastmod>" . htmlspecialchars($post['date'], ENT_XML1) . "</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>\n";
+            }
+        }
         // Case study pages
         foreach (content_items('portfolio') as $project) {
             $loc = htmlspecialchars(project_url($project), ENT_XML1);

@@ -635,3 +635,147 @@ function notify_setting_source(string $key): string
     }
     return notify_setting($key) !== '' ? 'secrets' : '';
 }
+
+/*
+ * LEAD PIPELINE
+ */
+function lead_stages(): array
+{
+    return [
+        'new' => ['label' => 'New', 'class' => 'bg-danger'],
+        'contacted' => ['label' => 'Contacted', 'class' => 'bg-primary'],
+        'proposal' => ['label' => 'Proposal sent', 'class' => 'bg-warning text-dark'],
+        'won' => ['label' => 'Won', 'class' => 'bg-success'],
+        'lost' => ['label' => 'Lost', 'class' => 'bg-secondary'],
+    ];
+}
+
+function stage_badge(?string $stage): string
+{
+    $stages = lead_stages();
+    $s = $stages[$stage] ?? $stages['new'];
+    return '<span class="badge rounded-pill ' . $s['class'] . '">' . $s['label'] . '</span>';
+}
+
+/*
+ * ROLES
+ * admin:  everything
+ * editor: content, inbox and email, but not admin users or notification settings
+ */
+function isEditor(): bool
+{
+    return ($_SESSION['role'] ?? '') === 'editor';
+}
+
+// Anyone allowed into the admin panel
+function isStaff(): bool
+{
+    return isAdmin() || isEditor();
+}
+
+/*
+ * ACTIVITY LOG: who changed what in the admin panel
+ */
+function log_activity(string $action, string $details = ''): void
+{
+    try {
+        $db = rateLimitDb();
+        $db->query('INSERT INTO activity_log (user_email, action, details) VALUES (:u, :a, :d)');
+        $db->bind(':u', (string) ($_SESSION['email'] ?? ''));
+        $db->bind(':a', mb_substr($action, 0, 255));
+        $db->bind(':d', mb_substr($details, 0, 500));
+        $db->execute();
+    } catch (Throwable $e) {
+        app_log('Activity log failed: ' . $e->getMessage());
+    }
+}
+
+// Link to the Notifications settings for admins; plain text for editors, who can't open that page
+function notifications_link(): string
+{
+    return isAdmin()
+        ? '<a href="' . URLROOT . '/admin/site/notifications">Site › Notifications</a>'
+        : 'Site › Notifications (ask an administrator)';
+}
+
+/*
+ * BLOG
+ */
+
+// Published posts (visible and dated today or earlier), newest first
+function published_posts(int $limit = 0): array
+{
+    $today = date('Y-m-d');
+    $posts = array_values(array_filter(content_items('post'), fn($p) => ($p['date'] ?? '') !== '' && $p['date'] <= $today));
+    usort($posts, fn($a, $b) => strcmp($b['date'], $a['date']) ?: $b['id'] <=> $a['id']);
+    return $limit ? array_slice($posts, 0, $limit) : $posts;
+}
+
+function post_url(array $post): string
+{
+    return URLROOT . '/blog/post/' . (int) $post['id'] . '/' . slugify($post['title'] ?? 'post');
+}
+
+// Rough reading time for an article
+function reading_minutes(string $text): int
+{
+    return max(1, (int) round(str_word_count(strip_tags($text)) / 200));
+}
+
+/*
+ * Turn article text into HTML. Everything is escaped first; then a few simple formats are
+ * applied: blank line = new paragraph, "## " / "### " headings, "- " bullets,
+ * **bold** and [text](https://link). Only http(s) links are allowed.
+ */
+function render_article(string $text): string
+{
+    $inline = function (string $line): string {
+        $html = e($line);
+        $html = preg_replace('/\*\*(.+?)\*\*/s', '<strong>$1</strong>', $html);
+        return preg_replace_callback('/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/', function ($m) {
+            // $m[2] is already escaped by e() above
+            return '<a href="' . $m[2] . '" target="_blank" rel="noopener nofollow">' . $m[1] . '</a>';
+        }, $html);
+    };
+
+    $out = '';
+    $blocks = preg_split('/\R\s*\R/', trim(str_replace("\r\n", "\n", $text)));
+    foreach ($blocks as $block) {
+        $lines = array_values(array_filter(array_map('rtrim', explode("\n", trim($block))), 'strlen'));
+        if (!$lines) {
+            continue;
+        }
+        // A block can mix a heading line with following text or bullets
+        $para = [];
+        $list = [];
+        $flush = function () use (&$para, &$list, &$out, $inline) {
+            if ($para) {
+                $out .= '<p>' . implode('<br>', array_map($inline, $para)) . '</p>';
+                $para = [];
+            }
+            if ($list) {
+                $out .= '<ul>' . implode('', array_map(fn($l) => '<li>' . $inline($l) . '</li>', $list)) . '</ul>';
+                $list = [];
+            }
+        };
+        foreach ($lines as $line) {
+            if (preg_match('/^(#{2,3})\s+(.+)$/', $line, $m)) {
+                $flush();
+                $tag = strlen($m[1]) === 2 ? 'h2' : 'h3';
+                $out .= "<$tag>" . $inline($m[2]) . "</$tag>";
+            } elseif (preg_match('/^[-*]\s+(.+)$/', $line, $m)) {
+                if ($para) {
+                    $flush();
+                }
+                $list[] = $m[1];
+            } else {
+                if ($list) {
+                    $flush();
+                }
+                $para[] = $line;
+            }
+        }
+        $flush();
+    }
+    return $out;
+}

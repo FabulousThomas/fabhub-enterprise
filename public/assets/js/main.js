@@ -233,3 +233,41 @@ document.addEventListener('DOMContentLoaded', function () {
     bootstrap.Toast.getOrCreateInstance(el).show();
   });
 });
+
+// Light/dark mode toggle. The initial theme is set by the inline script in <head>.
+(function () {
+  var root = document.documentElement;
+  var meta = document.querySelector('meta[name="theme-color"]');
+
+  function apply(theme, save) {
+    root.setAttribute('data-theme', theme);
+    root.setAttribute('data-bs-theme', theme);
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0a0f1e' : '#0b1020');
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
+      var dark = theme === 'dark';
+      btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+    });
+    if (save) {
+      try { localStorage.setItem('fh-theme', theme); } catch (e) {}
+    }
+  }
+
+  apply(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', false);
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-theme-toggle]')) return;
+    apply(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true);
+  });
+
+  // Follow the system setting until the visitor picks a theme themselves
+  if (window.matchMedia) {
+    var mq = matchMedia('(prefers-color-scheme: dark)');
+    var onChange = function (ev) {
+      var saved = null;
+      try { saved = localStorage.getItem('fh-theme'); } catch (e) {}
+      if (saved !== 'light' && saved !== 'dark') apply(ev.matches ? 'dark' : 'light', false);
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
+  }
+})();

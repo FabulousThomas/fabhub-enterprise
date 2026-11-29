@@ -33,6 +33,7 @@ $navLink = function ($path, $icon, $label, $badge = 0) use ($adminPath) {
       <?php $navLink('content/about_point', 'bi-list-check', '"Who we are" points'); ?>
       <?php $navLink('content/service', 'bi-grid', 'Services'); ?>
       <?php $navLink('content/portfolio', 'bi-images', 'Portfolio'); ?>
+      <?php $navLink('content/post', 'bi-journal-text', 'Blog posts'); ?>
       <?php $navLink('content/faq', 'bi-question-circle', 'FAQ'); ?>
       <?php $navLink('content/stat', 'bi-123', 'Numbers strip'); ?>
       <?php $navLink('content/tech', 'bi-cpu', 'Technologies'); ?>
@@ -45,11 +46,14 @@ $navLink = function ($path, $icon, $label, $badge = 0) use ($adminPath) {
       <?php $navLink('site/contact', 'bi-telephone', 'Contact & social'); ?>
       <?php $navLink('site/sections', 'bi-toggles', 'Sections'); ?>
       <?php $navLink('site/seo', 'bi-search', 'Search & sharing'); ?>
-      <?php $navLink('site/notifications', 'bi-bell', 'Notifications'); ?>
+      <?php if (isAdmin()) $navLink('site/notifications', 'bi-bell', 'Notifications'); ?>
 
       <div class="fh-side__label">Account</div>
       <?php $navLink('account', 'bi-key', 'My password'); ?>
-      <?php $navLink('users', 'bi-people', 'Admin users'); ?>
+      <?php if (isAdmin()) {
+         $navLink('users', 'bi-people', 'Users');
+         $navLink('activity', 'bi-clock-history', 'Activity');
+      } ?>
    </nav>
 
    <div class="fh-side__foot">
@@ -57,7 +61,7 @@ $navLink = function ($path, $icon, $label, $badge = 0) use ($adminPath) {
          <i class="bi bi-person-circle" aria-hidden="true"></i>
          <div class="text-truncate">
             <strong class="d-block text-truncate"><?= e($_SESSION['email'] ?? 'Admin') ?></strong>
-            <small>Administrator</small>
+            <small><?= isAdmin() ? 'Administrator' : 'Editor' ?></small>
          </div>
       </div>
       <form action="<?= URLROOT ?>/users/logout" method="POST" class="m-0">

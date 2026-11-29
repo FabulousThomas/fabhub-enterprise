@@ -6,10 +6,29 @@ class Admin extends Controller
     private $formData;
     public function __construct()
     {
-        // Check if user is admin
-        ifNot(isAdmin(), 'users/login');
+        // Admins and editors may use the panel; some pages are admin-only (see requireAdmin)
+        ifNot(isStaff(), 'users/login');
 
         $this->commonModel = $this->model("Common");
+
+        // Re-check the account on every request, so a removed account or a changed role
+        // takes effect immediately instead of at the next sign-in
+        $me = $this->commonModel->selectSingle('SELECT `role` FROM `users` WHERE `id` = :id', [':id' => (int) ($_SESSION['userid'] ?? 0)]);
+        if (!$me || !in_array($me->role, ['admin', 'editor'], true)) {
+            $_SESSION = [];
+            session_regenerate_id(true);
+            redirect('users/login');
+        }
+        $_SESSION['role'] = $me->role;
+    }
+
+    // Stop editors at admin-only pages (users, notification settings, activity log)
+    private function requireAdmin(): void
+    {
+        if (!isAdmin()) {
+            flashToast('Admins only', 'Only administrators can open that page.', 'danger');
+            redirect('admin');
+        }
     }
 
     // Inbox types => database tables (whitelist; never build table names from input)
@@ -52,14 +71,13 @@ class Admin extends Controller
 
     private const PER_PAGE = 20;
 
-    // List with search (?q=), status (?status=new|handled), category (?category=, enquiries only) and paging (?page=)
-    private function inbox($type)
+    // Read the list filters from the query string; shared by the inbox and the CSV export.
+    // Returns [whereSql, params, filters].
+    private function inboxFilters($type): array
     {
-        $cfg = self::INBOX[$type];
-        $table = $cfg['table'];
-
         $q = mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 100);
         $status = in_array($_GET['status'] ?? '', ['new', 'handled'], true) ? $_GET['status'] : 'all';
+        $stage = array_key_exists($_GET['stage'] ?? '', lead_stages()) ? $_GET['stage'] : '';
         $category = $type === 'enquiries' ? mb_substr(trim((string) ($_GET['category'] ?? '')), 0, 100) : '';
 
         $where = [];
@@ -67,6 +85,10 @@ class Admin extends Controller
         if ($status !== 'all') {
             $where[] = '`status` = :status';
             $params[':status'] = $status === 'new' ? 0 : 1;
+        }
+        if ($stage !== '') {
+            $where[] = '`stage` = :stage';
+            $params[':stage'] = $stage;
         }
         if ($q !== '') {
             // Stored text is HTML-escaped, so search for both the typed and the escaped form
@@ -85,7 +107,16 @@ class Admin extends Controller
             $where[] = '`category` = :category';
             $params[':category'] = $category;
         }
-        $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+        return [$where ? 'WHERE ' . implode(' AND ', $where) : '', $params,
+            ['q' => $q, 'status' => $status, 'stage' => $stage, 'category' => $category]];
+    }
+
+    // List with search (?q=), status (?status=new|handled), stage (?stage=), category and paging (?page=)
+    private function inbox($type)
+    {
+        $cfg = self::INBOX[$type];
+        $table = $cfg['table'];
+        [$whereSql, $params, $f] = $this->inboxFilters($type);
 
         $total = (int) $this->commonModel->selectSingle("SELECT COUNT(*) AS n FROM `$table` $whereSql", $params)->n;
         $pages = max(1, (int) ceil($total / self::PER_PAGE));
@@ -101,18 +132,132 @@ class Admin extends Controller
             ? array_column($this->commonModel->select("SELECT DISTINCT `category` FROM `inquiry` WHERE `category` <> '' ORDER BY `category`"), 'category')
             : [];
 
+        // Count per stage, for the stage tabs
+        $stageCounts = [];
+        foreach ($this->commonModel->select("SELECT `stage`, COUNT(*) AS n FROM `$table` GROUP BY `stage`") as $r) {
+            $stageCounts[$r->stage] = (int) $r->n;
+        }
+
         $this->view('admin/inbox', [
             'title' => $cfg['label'],
             'type' => $type,
-            'filter' => $status,
-            'q' => $q,
-            'category' => $category,
+            'filter' => $f['status'],
+            'stage' => $f['stage'],
+            'q' => $f['q'],
+            'category' => $f['category'],
             'categories' => $categories,
+            'stageCounts' => $stageCounts,
             'rows' => $rows,
             'total' => $total,
             'page' => $page,
             'pages' => $pages,
         ]);
+    }
+
+    // GET /admin/export/{enquiries|messages}?filters : download the (filtered) list as CSV
+    public function export($type = '')
+    {
+        if (!isset(self::INBOX[$type])) {
+            throw new Exception('Unknown inbox type');
+        }
+        $cfg = self::INBOX[$type];
+        [$whereSql, $params] = $this->inboxFilters($type);
+        $rows = $this->commonModel->selects("SELECT * FROM `{$cfg['table']}` $whereSql ORDER BY `date` DESC, `id` DESC", $params);
+
+        $columns = $type === 'enquiries'
+            ? ['invoice' => 'Reference', 'date' => 'Date', 'stage' => 'Stage', 'name' => 'Name', 'email' => 'Email', 'phone' => 'Phone',
+               'category' => 'Service', 'budget' => 'Budget', 'timeline' => 'Timeline', 'message' => 'Message']
+            : ['invoice' => 'Reference', 'date' => 'Date', 'stage' => 'Stage', 'name' => 'Name', 'email' => 'Email',
+               'subject' => 'Subject', 'message' => 'Message'];
+        $stages = lead_stages();
+
+        log_activity('Exported ' . strtolower($cfg['label']) . ' to CSV', count($rows) . ' rows');
+
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $type . '-' . date('Y-m-d') . '.csv"');
+        header('Cache-Control: no-store');
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF"); // so Excel opens UTF-8 (e.g. the Naira sign) correctly
+        fputcsv($out, array_values($columns));
+        foreach ($rows as $row) {
+            $line = [];
+            foreach (array_keys($columns) as $col) {
+                $v = html_entity_decode((string) ($row->$col ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                if ($col === 'stage') {
+                    $v = $stages[$v]['label'] ?? $v;
+                }
+                // Stop spreadsheet apps from running visitor text as a formula
+                if ($v !== '' && strpos('=+-@', $v[0]) !== false) {
+                    $v = "'" . $v;
+                }
+                $line[] = $v;
+            }
+            fputcsv($out, $line);
+        }
+        fclose($out);
+        exit;
+    }
+
+    // POST /admin/stage : move an enquiry/message to another pipeline stage
+    public function stage()
+    {
+        [$type, $id, $item, $cfg] = $this->postedItem();
+        $stage = $_POST['stage'] ?? '';
+        if (!array_key_exists($stage, lead_stages())) {
+            redirect("admin/item/$type/$id");
+        }
+        $this->setStage($cfg['table'], $id, $stage);
+        log_activity('Changed ' . strtolower($cfg['single']) . ' stage', $item->invoice . ': ' . lead_stages()[$stage]['label']);
+        flashToast('Updated', 'Stage set to ' . lead_stages()[$stage]['label'] . '.', 'success');
+        redirect("admin/item/$type/$id");
+    }
+
+    // POST /admin/note : add an internal note (op=delete with note_id removes one)
+    public function note()
+    {
+        [$type, $id, $item, $cfg] = $this->postedItem();
+        if (($_POST['op'] ?? '') === 'delete') {
+            $this->commonModel->delete('DELETE FROM `lead_notes` WHERE `id` = :n AND `item_type` = :t AND `item_id` = :i',
+                [':n' => (int) ($_POST['note_id'] ?? 0), ':t' => $type, ':i' => $id]);
+            log_activity('Deleted a note', $item->invoice);
+            flashToast('Deleted', 'Note deleted.', 'success');
+            redirect("admin/item/$type/$id#notes");
+        }
+        $note = mb_substr(trim(str_replace("\r\n", "\n", (string) ($_POST['note'] ?? ''))), 0, 5000);
+        if ($note === '') {
+            flashToast('Not saved', 'Write a note first.', 'danger');
+            redirect("admin/item/$type/$id#notes");
+        }
+        $this->commonModel->insert('INSERT INTO `lead_notes` (`item_type`, `item_id`, `note`, `author`) VALUES (:t, :i, :n, :a)',
+            [':t' => $type, ':i' => $id, ':n' => $note, ':a' => (string) ($_SESSION['email'] ?? '')]);
+        log_activity('Added a note', $item->invoice);
+        flashToast('Saved', 'Note added.', 'success');
+        redirect("admin/item/$type/$id#notes");
+    }
+
+    // Validate a POSTed type/id + CSRF token and load the item; returns [type, id, item, cfg]
+    private function postedItem(): array
+    {
+        $type = $_POST['type'] ?? '';
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify($_POST['csrf_token'] ?? null) || !isset(self::INBOX[$type])) {
+            flashToast('Error', 'That action could not be completed. Please try again.', 'danger');
+            redirect('admin');
+        }
+        $cfg = self::INBOX[$type];
+        $item = $this->commonModel->selectSingle("SELECT * FROM `{$cfg['table']}` WHERE `id` = :id", [':id' => $id]);
+        if (!$item) {
+            flashToast('Not found', 'That ' . strtolower($cfg['single']) . ' no longer exists.', 'danger');
+            redirect("admin/$type");
+        }
+        return [$type, $id, $item, $cfg];
+    }
+
+    // Stage and the older new/handled status are kept in step: "new" = not handled
+    private function setStage(string $table, int $id, string $stage): void
+    {
+        $this->commonModel->update("UPDATE `$table` SET `stage` = :s, `status` = :st WHERE `id` = :id",
+            [':s' => $stage, ':st' => $stage === 'new' ? 0 : 1, ':id' => $id]);
     }
 
     // POST /admin/bulk : mark handled / mark new / delete several inbox items at once
@@ -122,7 +267,7 @@ class Admin extends Controller
         $op = $_POST['op'] ?? '';
         $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['ids'] ?? [])), fn($id) => $id > 0)));
         // Return to the same filtered list afterwards (only our own query keys are kept)
-        $back = http_build_query(array_intersect_key((array) ($_POST['back'] ?? []), array_flip(['q', 'status', 'category', 'page'])));
+        $back = http_build_query(array_intersect_key((array) ($_POST['back'] ?? []), array_flip(['q', 'status', 'stage', 'category', 'page'])));
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify($_POST['csrf_token'] ?? null) || !isset(self::INBOX[$type])) {
             flashToast('Error', 'That action could not be completed. Please try again.', 'danger');
@@ -131,7 +276,13 @@ class Admin extends Controller
         $cfg = self::INBOX[$type];
         $target = "admin/$type" . ($back ? "?$back" : '');
 
-        if (!$ids || !in_array($op, ['handled', 'reopen', 'delete'], true)) {
+        // "stage:won" etc. moves the selected items to that stage
+        $toStage = strpos($op, 'stage:') === 0 ? substr($op, 6) : '';
+        if ($toStage !== '' && !array_key_exists($toStage, lead_stages())) {
+            $toStage = '';
+            $op = '';
+        }
+        if (!$ids || (!in_array($op, ['handled', 'reopen', 'delete'], true) && $toStage === '')) {
             flashToast('Nothing changed', 'Select at least one item first.', 'dark');
             redirect($target);
         }
@@ -146,14 +297,28 @@ class Admin extends Controller
         $n = count($placeholders);
         $noun = $n === 1 ? strtolower($cfg['single']) : strtolower($cfg['label']);
 
+        $table = $cfg['table'];
         if ($op === 'delete') {
-            $this->commonModel->delete("DELETE FROM `{$cfg['table']}` WHERE `id` IN ($in)", $params);
+            $this->commonModel->delete("DELETE FROM `$table` WHERE `id` IN ($in)", $params);
             $this->commonModel->delete("DELETE FROM `sent_emails` WHERE `item_type` = :t AND `item_id` IN ($in)", $params + [':t' => $type]);
+            $this->commonModel->delete("DELETE FROM `lead_notes` WHERE `item_type` = :t AND `item_id` IN ($in)", $params + [':t' => $type]);
+            log_activity("Deleted $n $noun");
             flashToast('Deleted', "$n $noun deleted.", 'success');
+        } elseif ($toStage !== '') {
+            $this->commonModel->update("UPDATE `$table` SET `stage` = :stg, `status` = :st WHERE `id` IN ($in)",
+                $params + [':stg' => $toStage, ':st' => $toStage === 'new' ? 0 : 1]);
+            $label = lead_stages()[$toStage]['label'];
+            log_activity("Moved $n $noun to $label");
+            flashToast('Updated', "$n $noun moved to $label.", 'success');
+        } elseif ($op === 'handled') {
+            // Handled = no longer new; new ones move on to "contacted", later stages stay as they are
+            $this->commonModel->update("UPDATE `$table` SET `status` = 1, `stage` = IF(`stage` = 'new', 'contacted', `stage`) WHERE `id` IN ($in)", $params);
+            log_activity("Marked $n $noun as handled");
+            flashToast('Updated', "$n $noun marked as handled.", 'success');
         } else {
-            $params[':s'] = $op === 'handled' ? 1 : 0;
-            $this->commonModel->update("UPDATE `{$cfg['table']}` SET `status` = :s WHERE `id` IN ($in)", $params);
-            flashToast('Updated', "$n $noun marked as " . ($op === 'handled' ? 'handled' : 'new') . '.', 'success');
+            $this->commonModel->update("UPDATE `$table` SET `status` = 0, `stage` = 'new' WHERE `id` IN ($in)", $params);
+            log_activity("Marked $n $noun as new");
+            flashToast('Updated', "$n $noun marked as new.", 'success');
         }
         redirect($target);
     }
@@ -182,6 +347,10 @@ class Admin extends Controller
                 'SELECT * FROM `sent_emails` WHERE `item_type` = :t AND `item_id` = :i ORDER BY `created_at`, `id`',
                 [':t' => $type, ':i' => (int) $item->id]
             ),
+            'notes' => $this->commonModel->selects(
+                'SELECT * FROM `lead_notes` WHERE `item_type` = :t AND `item_id` = :i ORDER BY `created_at` DESC, `id` DESC',
+                [':t' => $type, ':i' => (int) $item->id]
+            ),
             'draft' => $draft,
         ]);
     }
@@ -202,14 +371,22 @@ class Admin extends Controller
         $table = $cfg['table'];
 
         if ($op === 'handled' || $op === 'reopen') {
-            $this->commonModel->update("UPDATE `$table` SET `status` = :s WHERE `id` = :id", [':s' => $op === 'handled' ? 1 : 0, ':id' => $id]);
+            if ($op === 'handled') {
+                $this->commonModel->update("UPDATE `$table` SET `status` = 1, `stage` = IF(`stage` = 'new', 'contacted', `stage`) WHERE `id` = :id", [':id' => $id]);
+            } else {
+                $this->setStage($table, $id, 'new');
+            }
+            log_activity(($op === 'handled' ? 'Marked as handled: ' : 'Marked as new: ') . strtolower($cfg['single']), '#' . $id);
             flashToast('Updated', $op === 'handled' ? 'Marked as handled.' : 'Marked as new.', 'success');
             redirect("admin/item/$type/$id");
         }
 
         if ($op === 'delete') {
+            $ref = $this->commonModel->selectSingle("SELECT `invoice` FROM `$table` WHERE `id` = :id", [':id' => $id]);
             $this->commonModel->delete("DELETE FROM `$table` WHERE `id` = :id", [':id' => $id]);
             $this->commonModel->delete('DELETE FROM `sent_emails` WHERE `item_type` = :t AND `item_id` = :id', [':t' => $type, ':id' => $id]);
+            $this->commonModel->delete('DELETE FROM `lead_notes` WHERE `item_type` = :t AND `item_id` = :id', [':t' => $type, ':id' => $id]);
+            log_activity('Deleted ' . strtolower($cfg['single']), $ref->invoice ?? ('#' . $id));
             flashToast('Deleted', $cfg['single'] . ' deleted.', 'success');
             redirect("admin/$type");
         }
@@ -257,7 +434,7 @@ class Admin extends Controller
             redirect($back);
         }
         if (!empty($_POST['mark_handled']) && (int) $item->status === 0) {
-            $this->commonModel->update("UPDATE `{$cfg['table']}` SET `status` = 1 WHERE `id` = :id", [':id' => $id]);
+            $this->setStage($cfg['table'], $id, 'contacted');
         }
         flashToast('Sent', 'Your reply was emailed to ' . $decode($item->email) . '.', 'success');
         redirect($back);
@@ -327,15 +504,18 @@ class Admin extends Controller
             [':t' => $type, ':i' => (int) $id, ':to' => $to, ':n' => $name, ':s' => $subject, ':b' => $body,
              ':by' => (string) ($_SESSION['email'] ?? ''), ':st' => $ok ? 'sent' : 'failed', ':er' => mb_substr((string) $error, 0, 500)]
         );
+        log_activity(($ok ? 'Sent ' : 'Failed to send ') . ($type ? 'a reply' : 'an email'), 'To ' . $to . ': ' . $subject);
     }
 
     // POST /admin/testemail : send a test notification email
     public function testemail()
     {
+        $this->requireAdmin();
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify($_POST['csrf_token'] ?? null)) {
             redirect('admin');
         }
         [$ok, $message] = Notifier::sendTest();
+        log_activity('Sent a test email', $ok ? 'delivered' : 'failed');
         flashToast($ok ? 'Email sent' : 'Email not sent', $message, $ok ? 'success' : 'danger');
         redirect(($_POST['back'] ?? '') === 'notifications' ? 'admin/site/notifications' : 'admin');
     }
@@ -343,10 +523,12 @@ class Admin extends Controller
     // POST /admin/testtelegram : send a test Telegram message
     public function testtelegram()
     {
+        $this->requireAdmin();
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify($_POST['csrf_token'] ?? null)) {
             redirect('admin/site/notifications');
         }
         [$ok, $message] = Notifier::sendTelegramTest();
+        log_activity('Sent a test Telegram message', $ok ? 'delivered' : 'failed');
         flashToast($ok ? 'Telegram sent' : 'Telegram not sent', $message, $ok ? 'success' : 'danger');
         redirect('admin/site/notifications');
     }
@@ -366,6 +548,9 @@ class Admin extends Controller
         if (!isset($groups[$group])) {
             throw new Exception('Unknown settings group');
         }
+        if ($group === 'notifications') {
+            $this->requireAdmin(); // SMTP password and Telegram token: admins only
+        }
         $def = $groups[$group];
         $errors = [];
         $values = [];
@@ -380,9 +565,15 @@ class Admin extends Controller
             }
             [$clean, $errors] = $this->validateFields($def['fields'], $_POST['f'] ?? [], $values, 'site');
             if (!$errors) {
+                // Log which settings changed (names only; values may be secret)
+                $changed = [];
                 foreach ($clean as $key => $value) {
+                    if ((string) $value !== (string) ($values[$key] ?? '')) {
+                        $changed[] = $def['fields'][$key]['label'] ?? $key;
+                    }
                     $this->commonModel->saveSetting($key, $value, $group);
                 }
+                log_activity('Updated ' . $def['label'], $changed ? 'Changed: ' . implode(', ', $changed) : 'No changes');
                 flashToast('Saved', $def['label'] . ' updated.', 'success');
                 redirect("admin/site/$group");
             }
@@ -458,6 +649,8 @@ class Admin extends Controller
                     $next = (int) $this->commonModel->selectSingle('SELECT COALESCE(MAX(`sort_order`), 0) + 1 AS n FROM `content_items` WHERE `type` = :t', [':t' => $type])->n;
                     $this->commonModel->insert('INSERT INTO `content_items` (`type`, `sort_order`, `visible`, `data`) VALUES (:t, :o, :v, :d)', [':t' => $type, ':o' => $next, ':v' => $visible, ':d' => $json]);
                 }
+                $title = $clean[$def['title']] ?? '';
+                log_activity(($item ? 'Edited ' : 'Added ') . $def['single'] . ' (' . $def['label'] . ')', is_array($title) ? implode(', ', $title) : (string) $title);
                 flashToast('Saved', ucfirst($def['single']) . ($item ? ' updated.' : ' added.'), 'success');
                 redirect("admin/content/$type");
             }
@@ -493,6 +686,15 @@ class Admin extends Controller
         $index = array_search($id, array_column($items, 'id'), true);
         if ($index === false) {
             redirect("admin/content/$type");
+        }
+
+        $itemTitle = $items[$index][$types[$type]['title']] ?? ('#' . $id);
+        $itemTitle = is_array($itemTitle) ? implode(', ', $itemTitle) : (string) $itemTitle;
+        $what = $types[$type]['single'] . ' (' . $types[$type]['label'] . ')';
+        if (in_array($op, ['up', 'down', 'toggle', 'delete'], true)) {
+            $verb = ['up' => 'Moved up', 'down' => 'Moved down', 'delete' => 'Deleted',
+                'toggle' => $items[$index]['visible'] ? 'Hid' : 'Showed'][$op];
+            log_activity("$verb $what", $itemTitle);
         }
 
         if ($op === 'up' || $op === 'down') {
@@ -582,8 +784,15 @@ class Admin extends Controller
                     }
                     $value = implode(', ', array_slice($list, 0, 10));
                     break;
+                case 'date':
+                    $value = $raw === '' ? date('Y-m-d') : $raw;
+                    $d = DateTime::createFromFormat('Y-m-d', $value);
+                    if (!$d || $d->format('Y-m-d') !== $value) {
+                        $errors[$key] = 'Enter a date like 2026-12-31.';
+                    }
+                    break;
                 default:
-                    $max = $type === 'textarea' ? 5000 : 300;
+                    $max = (int) ($field['max'] ?? ($type === 'textarea' ? 5000 : 300));
                     $value = mb_substr($raw, 0, $max);
                     if ($value !== '' && !empty($field['pattern']) && !preg_match($field['pattern'], $value)) {
                         $errors[$key] = $field['pattern_error'] ?? 'That value is not valid.';
@@ -636,6 +845,7 @@ class Admin extends Controller
             } else {
                 $userModel->updatePassword($me->id, $new);
                 session_regenerate_id(true);
+                log_activity('Changed own password');
                 flashToast('Saved', 'Your password has been changed.', 'success');
                 redirect('admin/account');
             }
@@ -645,11 +855,13 @@ class Admin extends Controller
         $this->view('admin/account', ['title' => 'My password', 'errors' => $errors]);
     }
 
-    // /admin/users : list, add and remove accounts
+    // /admin/users : list accounts, add admins/editors, change roles, remove accounts (admins only)
     public function users()
     {
+        $this->requireAdmin();
+        $roles = ['admin' => 'Admin', 'editor' => 'Editor'];
         $errors = [];
-        $old = ['name' => '', 'username' => '', 'email' => ''];
+        $old = ['name' => '', 'username' => '', 'email' => '', 'role' => 'editor'];
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $userModel = $this->model('User');
@@ -657,27 +869,40 @@ class Admin extends Controller
                 flashToast('Error', 'Your session expired, please try again.', 'danger');
                 redirect('admin/users');
             }
+            $op = $_POST['op'] ?? '';
+            $myId = (int) ($_SESSION['userid'] ?? 0);
+            $admins = (int) $this->commonModel->selectSingle("SELECT COUNT(*) AS n FROM `users` WHERE `role` = 'admin'")->n;
 
-            if (($_POST['op'] ?? '') === 'delete') {
+            if ($op === 'delete' || $op === 'role') {
                 $id = (int) ($_POST['id'] ?? 0);
-                $admins = (int) $this->commonModel->selectSingle("SELECT COUNT(*) AS n FROM `users` WHERE `role` = 'admin'")->n;
                 $target = $userModel->getUserById($id);
-                if ($id === (int) ($_SESSION['userid'] ?? 0)) {
-                    flashToast('Not removed', "You can't remove your own account.", 'danger');
-                } elseif ($target && $target->role === 'admin' && $admins <= 1) {
-                    flashToast('Not removed', 'There must be at least one admin.', 'danger');
-                } elseif ($target) {
+                $newRole = $_POST['role'] ?? '';
+                if (!$target) {
+                    redirect('admin/users');
+                }
+                $targetName = html_entity_decode($target->name, ENT_QUOTES, 'UTF-8');
+                if ($id === $myId) {
+                    flashToast('Not changed', "You can't remove or change your own account here.", 'danger');
+                } elseif ($target->role === 'admin' && $admins <= 1 && ($op === 'delete' || $newRole !== 'admin')) {
+                    flashToast('Not changed', 'There must be at least one admin.', 'danger');
+                } elseif ($op === 'delete') {
                     $this->commonModel->delete('DELETE FROM `users` WHERE `id` = :id', [':id' => $id]);
+                    log_activity('Removed account', $targetName . ' (' . $target->email . ')');
                     flashToast('Removed', 'Account removed.', 'success');
+                } elseif (isset($roles[$newRole]) && $newRole !== $target->role) {
+                    $this->commonModel->update('UPDATE `users` SET `role` = :r WHERE `id` = :id', [':r' => $newRole, ':id' => $id]);
+                    log_activity('Changed role', $targetName . ': ' . ($roles[$target->role] ?? $target->role) . ' → ' . $roles[$newRole]);
+                    flashToast('Updated', $targetName . ' is now ' . strtolower($roles[$newRole]) . '.', 'success');
                 }
                 redirect('admin/users');
             }
 
-            // Add an admin
+            // Add an account
             $old = [
                 'name' => mb_substr(trim((string) ($_POST['name'] ?? '')), 0, 150),
                 'username' => mb_substr(trim((string) ($_POST['username'] ?? '')), 0, 60),
                 'email' => mb_substr(trim((string) ($_POST['email'] ?? '')), 0, 200),
+                'role' => isset($roles[$_POST['role'] ?? '']) ? $_POST['role'] : 'editor',
             ];
             $password = (string) ($_POST['password'] ?? '');
             if ($old['name'] === '') {
@@ -699,20 +924,46 @@ class Admin extends Controller
 
             if (!$errors) {
                 $this->commonModel->insert(
-                    "INSERT INTO `users` (`name`, `username`, `email`, `role`, `password`) VALUES (:n, :u, :e, 'admin', :p)",
-                    [':n' => $old['name'], ':u' => $old['username'], ':e' => $old['email'], ':p' => password_hash($password, PASSWORD_DEFAULT)]
+                    'INSERT INTO `users` (`name`, `username`, `email`, `role`, `password`) VALUES (:n, :u, :e, :r, :p)',
+                    [':n' => $old['name'], ':u' => $old['username'], ':e' => $old['email'], ':r' => $old['role'], ':p' => password_hash($password, PASSWORD_DEFAULT)]
                 );
-                flashToast('Added', $old['name'] . ' can now sign in as an admin.', 'success');
+                log_activity('Added ' . strtolower($roles[$old['role']]) . ' account', $old['name'] . ' (' . $old['email'] . ')');
+                flashToast('Added', $old['name'] . ' can now sign in as ' . ($old['role'] === 'admin' ? 'an admin' : 'an editor') . '.', 'success');
                 redirect('admin/users');
             }
             alert('Error', 'Please fix the highlighted fields.', 'danger');
         }
 
         $this->view('admin/users', [
-            'title' => 'Admin users',
-            'users' => $this->commonModel->select("SELECT `id`, `name`, `username`, `email`, `role`, `created_at` FROM `users` ORDER BY `role` = 'admin' DESC, `name`"),
+            'title' => 'Users',
+            'roles' => $roles,
+            'users' => $this->commonModel->select("SELECT `id`, `name`, `username`, `email`, `role`, `created_at` FROM `users` ORDER BY FIELD(`role`, 'admin', 'editor') = 0, FIELD(`role`, 'admin', 'editor'), `name`"),
             'errors' => $errors,
             'old' => $old,
+        ]);
+    }
+
+    // /admin/activity : who changed what (admins only), 50 per page, optional ?user=
+    public function activity()
+    {
+        $this->requireAdmin();
+        $user = mb_substr(trim((string) ($_GET['user'] ?? '')), 0, 255);
+        $where = $user !== '' ? 'WHERE `user_email` = :u' : '';
+        $params = $user !== '' ? [':u' => $user] : [];
+        $total = (int) $this->commonModel->selectSingle("SELECT COUNT(*) AS n FROM `activity_log` $where", $params)->n;
+        $perPage = 50;
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
+        $offset = ($page - 1) * $perPage;
+
+        $this->view('admin/activity', [
+            'title' => 'Activity',
+            'rows' => $this->commonModel->selects("SELECT * FROM `activity_log` $where ORDER BY `id` DESC LIMIT $perPage OFFSET $offset", $params),
+            'people' => array_column($this->commonModel->select('SELECT DISTINCT `user_email` FROM `activity_log` WHERE `user_email` <> \'\' ORDER BY `user_email`'), 'user_email'),
+            'user' => $user,
+            'page' => $page,
+            'pages' => $pages,
+            'total' => $total,
         ]);
     }
 }

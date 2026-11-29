@@ -26,7 +26,7 @@ $firstName = explode(' ', trim(html_entity_decode((string) $item->name, ENT_QUOT
                             <h4 class="mb-1"><?= $isEnquiry ? e($item->category) : e($item->subject) ?></h4>
                             <small class="text-muted"><?= e($item->invoice) ?> &middot; <?= e(date('j M Y, g:i A', strtotime($item->date))) ?></small>
                         </div>
-                        <span class="badge rounded-pill <?= $isNew ? 'bg-danger' : 'bg-secondary' ?>"><?= $isNew ? 'New' : 'Handled' ?></span>
+                        <?= stage_badge($item->stage ?? ($isNew ? 'new' : 'contacted')) ?>
                     </div>
                     <div class="fh-message"><?= nl2br(e($item->message)) ?></div>
                 </div>
@@ -87,13 +87,56 @@ $firstName = explode(' ', trim(html_entity_decode((string) $item->name, ENT_QUOT
                             </div>
                         </form>
                     <?php else: ?>
-                        <p class="text-muted mb-3">To reply from here, set up email under <a href="<?= URLROOT ?>/admin/site/notifications">Site › Notifications</a>. Until then you can reply with your own email app.</p>
+                        <p class="text-muted mb-3">To reply from here, set up email under <?= notifications_link() ?>. Until then you can reply with your own email app.</p>
                         <a class="btn btn-outline-dark" href="mailto:<?= e($item->email) ?>?subject=<?= rawurlencode($replySubject) ?>"><i class="bi bi-envelope me-2"></i>Reply with your email app</a>
                     <?php endif; ?>
                 </div>
             </div>
 
             <div class="col-lg-4">
+                <!-- Pipeline stage -->
+                <div class="bg-light rounded p-4 mb-4">
+                    <h6 class="mb-3">Stage</h6>
+                    <form action="<?= URLROOT ?>/admin/stage" method="POST" class="fh-stage-picker">
+                        <?php csrf_input(); ?>
+                        <input type="hidden" name="type" value="<?= $type ?>">
+                        <input type="hidden" name="id" value="<?= (int) $item->id ?>">
+                        <?php foreach (lead_stages() as $key => $s):
+                            $current = ($item->stage ?? 'new') === $key; ?>
+                            <button type="submit" name="stage" value="<?= $key ?>" class="<?= $current ? 'is-current' : '' ?>"
+                                <?= $current ? 'aria-pressed="true" disabled' : 'aria-pressed="false"' ?>><?= $s['label'] ?></button>
+                        <?php endforeach; ?>
+                    </form>
+                </div>
+
+                <!-- Internal notes -->
+                <div class="bg-light rounded p-4 mb-4" id="notes">
+                    <h6 class="mb-1">Notes</h6>
+                    <p class="small text-muted mb-3">Only visible to your team, never emailed.</p>
+                    <form action="<?= URLROOT ?>/admin/note" method="POST" class="mb-3">
+                        <?php csrf_input(); ?>
+                        <input type="hidden" name="type" value="<?= $type ?>">
+                        <input type="hidden" name="id" value="<?= (int) $item->id ?>">
+                        <textarea name="note" class="form-control mb-2" rows="3" maxlength="5000" required placeholder="e.g. Called on Monday, sending proposal Friday"></textarea>
+                        <button type="submit" class="btn btn-sm btn-dark"><i class="bi bi-plus-lg me-1"></i>Add note</button>
+                    </form>
+                    <?php foreach ($data['notes'] as $n): ?>
+                        <div class="fh-note">
+                            <div class="fh-note__meta">
+                                <span><?= e($n->author ?: 'Admin') ?> · <?= e(date('j M Y, g:i A', strtotime($n->created_at))) ?></span>
+                                <form action="<?= URLROOT ?>/admin/note" method="POST" class="m-0" onsubmit="return confirm('Delete this note?');">
+                                    <?php csrf_input(); ?>
+                                    <input type="hidden" name="type" value="<?= $type ?>">
+                                    <input type="hidden" name="id" value="<?= (int) $item->id ?>">
+                                    <input type="hidden" name="note_id" value="<?= (int) $n->id ?>">
+                                    <button type="submit" name="op" value="delete" class="btn btn-link btn-sm p-0 text-muted" aria-label="Delete note"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                            <div class="fh-note__body"><?= nl2br(e($n->note)) ?></div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+
                 <div class="bg-light rounded p-4 mb-4">
                     <h6 class="mb-3">From</h6>
                     <p class="mb-1"><strong><?= e($item->name) ?></strong></p>

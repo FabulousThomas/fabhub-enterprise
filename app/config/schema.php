@@ -112,6 +112,33 @@ function fh_run_schema(): bool
       PRIMARY KEY (`id`),
       KEY `item` (`item_type`, `item_id`)) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;");
 
+   // LEAD PIPELINE (schema 7): a stage per enquiry/message, plus internal notes
+   foreach (['inquiry', 'contact'] as $table) {
+      if (fh_add_column($conn, $table, 'stage', "VARCHAR(20) NOT NULL DEFAULT 'new'")) {
+         // Items already marked handled start at "contacted"
+         $conn->query("UPDATE `$table` SET `stage` = 'contacted' WHERE `status` = 1");
+      }
+   }
+   $conn->query("CREATE TABLE IF NOT EXISTS `lead_notes` (
+      `id` INT NOT NULL AUTO_INCREMENT,
+      `item_type` VARCHAR(20) NOT NULL,
+      `item_id` INT NOT NULL,
+      `note` TEXT NOT NULL,
+      `author` VARCHAR(255) NOT NULL DEFAULT '',
+      `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`),
+      KEY `item` (`item_type`, `item_id`)) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;");
+
+   // ACTIVITY LOG (schema 7): who changed what in the admin panel
+   $conn->query("CREATE TABLE IF NOT EXISTS `activity_log` (
+      `id` INT NOT NULL AUTO_INCREMENT,
+      `user_email` VARCHAR(255) NOT NULL DEFAULT '',
+      `action` VARCHAR(255) NOT NULL,
+      `details` VARCHAR(500) NOT NULL DEFAULT '',
+      `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (`id`),
+      KEY `created` (`created_at`)) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;");
+
    // EDITABLE CONTENT (portfolio, FAQ, services, ...). `data` holds the item's fields as JSON.
    $conn->query("CREATE TABLE IF NOT EXISTS `content_items` (
       `id` INT NOT NULL AUTO_INCREMENT,
@@ -147,4 +174,20 @@ function fh_run_schema(): bool
 
    $conn->close();
    return true;
+}
+
+// Add a column if it doesn't exist yet (works on MySQL and MariaDB). Returns true if it was added.
+function fh_add_column(mysqli $conn, string $table, string $column, string $definition): bool
+{
+   $check = $conn->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?');
+   $db = DB_NAME;
+   $check->bind_param('sss', $db, $table, $column);
+   $check->execute();
+   $check->bind_result($exists);
+   $check->fetch();
+   $check->close();
+   if ($exists) {
+      return false;
+   }
+   return (bool) $conn->query("ALTER TABLE `$table` ADD `$column` $definition");
 }

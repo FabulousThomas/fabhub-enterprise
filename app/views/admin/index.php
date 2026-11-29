@@ -29,10 +29,10 @@ $newTotal = $st['newEnquiries'] + $st['newMessages'];
                     <small class="text-muted">New enquiries and messages are emailed to your team<?= notify_setting('mail_send_receipt') === '1' ? ', and visitors get a receipt' : '' ?>.</small>
                 <?php else: ?>
                     <strong class="d-block">Email notifications are off</strong>
-                    <small class="text-muted">Add your SMTP details under <a href="<?= URLROOT ?>/admin/site/notifications">Site › Notifications</a> to get new leads by email.</small>
+                    <small class="text-muted">Add your SMTP details under <?= notifications_link() ?> to get new leads by email.</small>
                 <?php endif; ?>
             </div>
-            <?php if (Notifier::emailConfigured()): ?>
+            <?php if (Notifier::emailConfigured() && isAdmin()): ?>
                 <form method="POST" action="<?= URLROOT ?>/admin/testemail" class="m-0">
                     <?php csrf_input(); ?>
                     <button type="submit" class="btn btn-sm btn-outline-dark"><i class="bi bi-send me-1"></i>Send test email</button>
@@ -86,7 +86,7 @@ $newTotal = $st['newEnquiries'] + $st['newMessages'];
                             <div class="table-responsive">
                                 <table class="table align-middle mb-0 fh-inbox">
                                     <thead>
-                                        <tr><th>Date</th><th>From</th><th><?= $topicLabel ?></th><th>Status</th><th></th></tr>
+                                        <tr><th>Date</th><th>From</th><th><?= $topicLabel ?></th><th>Stage</th><th></th></tr>
                                     </thead>
                                     <tbody>
                                         <?php $selectable = false; foreach ($rows as $row) include APPROOT . '/views/admin/inc/_inbox_row.php'; ?>

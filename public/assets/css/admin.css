@@ -218,3 +218,19 @@ form > .fh-form-section:first-of-type { margin-top: 0; padding-top: 0; border-to
 .fh-status i { font-size: 20px; line-height: 1.2; }
 .fh-status strong { display: block; color: var(--fh-ink); }
 .fh-status small { color: var(--fh-muted); overflow-wrap: anywhere; }
+
+/* ---------- Lead pipeline ---------- */
+.fh-stages { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--fh-line); }
+.fh-stages a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--fh-body) !important; text-decoration: none; }
+.fh-stages a span { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--fh-bg-soft); font-size: 12px; text-align: center; }
+.fh-stages a:hover { background: var(--fh-bg-soft); }
+.fh-stages a.is-active { background: var(--fh-ink); color: #fff !important; }
+.fh-stages a.is-active span { background: rgba(255, 255, 255, .2); }
+.fh-stage-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.fh-stage-picker button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--fh-line); background: #fff; font-size: 13.5px; font-weight: 600; color: var(--fh-body); }
+.fh-stage-picker button:hover:not(:disabled) { border-color: var(--fh-ink); color: var(--fh-ink); }
+.fh-stage-picker button.is-current { background: var(--fh-ink); border-color: var(--fh-ink); color: #fff; opacity: 1; }
+.fh-note { padding: 12px 0; border-top: 1px solid var(--fh-line); }
+.fh-note__meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; color: var(--fh-muted); margin-bottom: 4px; }
+.fh-note__body { font-size: 14.5px; color: var(--fh-ink); overflow-wrap: anywhere; }
+.fh-bulk .dropup .dropdown-item { color: var(--fh-ink) !important; }

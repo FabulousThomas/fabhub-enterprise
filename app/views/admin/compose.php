@@ -20,7 +20,7 @@ $canEmail = Notifier::emailConfigured();
                     <?php if (!$canEmail): ?>
                         <div class="alert alert-warning mb-0">
                             Email isn't set up yet. Add your SMTP details under
-                            <a href="<?= URLROOT ?>/admin/site/notifications">Site › Notifications</a>, then come back here.
+                            <?= notifications_link() ?>, then come back here.
                         </div>
                     <?php else: ?>
                         <form method="POST" action="<?= URLROOT ?>/admin/compose">

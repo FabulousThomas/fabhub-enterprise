@@ -21,7 +21,7 @@ $link = URLROOT . '/admin/item/' . $type . '/' . (int) $row->id;
     </td>
     <td class="fh-col-topic"><?= e($topic) ?></td>
     <td>
-        <span class="badge rounded-pill <?= $isNew ? 'bg-danger' : 'bg-secondary' ?>"><?= $isNew ? 'New' : 'Handled' ?></span>
+        <?= stage_badge($row->stage ?? ($isNew ? 'new' : 'contacted')) ?>
     </td>
     <td class="text-end">
         <a href="<?= $link ?>" class="btn btn-sm btn-outline-dark">Open</a>

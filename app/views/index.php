@@ -19,6 +19,7 @@
       'show_portfolio' => '_portfolio.php',
       'show_why' => '_expertise.php',      // why us
       'show_faq' => '_faqs.php',
+      'show_blog' => '_blog.php',          // latest posts (only when some are published)
     ];
     foreach ($sections as $toggle => $partial) {
       if (setting_on($toggle)) {

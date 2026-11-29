@@ -67,7 +67,7 @@ $fRequired = !empty($field['required']);
                 min="<?= (int) ($field['min'] ?? 0) ?>" max="<?= (int) ($field['max'] ?? 999999) ?>" style="max-width:180px">
 
         <?php else: ?>
-            <input type="<?= in_array($fType, ['url', 'email', 'tel'], true) ? $fType : 'text' ?>" class="form-control<?= $fInvalid ?>"
+            <input type="<?= in_array($fType, ['url', 'email', 'tel', 'date'], true) ? $fType : 'text' ?>" class="form-control<?= $fInvalid ?>"
                 id="<?= $fId ?>" name="f[<?= $key ?>]" value="<?= e($value) ?>"
                 <?= $fType === 'emails' ? 'placeholder="team@yourdomain.com, sales@yourdomain.com"' : '' ?>>
             <?php

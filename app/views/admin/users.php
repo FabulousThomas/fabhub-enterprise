@@ -33,7 +33,22 @@ $input = function ($name, $label, $type, $autocomplete) use ($err, $old) {
                                             <strong class="d-block"><?= e($u->name) ?><?= (int) $u->id === $myId ? ' <span class="badge bg-dark ms-1">You</span>' : '' ?></strong>
                                             <small class="text-muted"><?= e($u->email) ?></small>
                                         </td>
-                                        <td><?= $u->role === 'admin' ? 'Admin' : 'Customer' ?></td>
+                                        <td>
+                                            <?php if ((int) $u->id !== $myId && isset($data['roles'][$u->role])): ?>
+                                                <form method="POST" class="m-0">
+                                                    <?php csrf_input(); ?>
+                                                    <input type="hidden" name="op" value="role">
+                                                    <input type="hidden" name="id" value="<?= (int) $u->id ?>">
+                                                    <select name="role" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Role for <?= e($u->name) ?>" style="min-width:110px">
+                                                        <?php foreach ($data['roles'] as $rk => $rl): ?>
+                                                            <option value="<?= $rk ?>" <?= $u->role === $rk ? 'selected' : '' ?>><?= $rl ?></option>
+                                                        <?php endforeach; ?>
+                                                    </select>
+                                                </form>
+                                            <?php else: ?>
+                                                <?= e($data['roles'][$u->role] ?? ucfirst($u->role)) ?>
+                                            <?php endif; ?>
+                                        </td>
                                         <td class="text-nowrap"><?= e(date('j M Y', strtotime($u->created_at))) ?></td>
                                         <td class="text-end">
                                             <?php if ((int) $u->id !== $myId): ?>
@@ -55,8 +70,8 @@ $input = function ($name, $label, $type, $autocomplete) use ($err, $old) {
 
             <div class="col-xl-5">
                 <div class="bg-light rounded p-4">
-                    <h4 class="mb-1">Add an admin</h4>
-                    <p class="text-muted mb-4">They can sign in at <code>/users/login</code> and use this panel. Share the password with them privately and ask them to change it under My password.</p>
+                    <h4 class="mb-1">Add a user</h4>
+                    <p class="text-muted mb-4">They can sign in at <code>/users/login</code>. Share the password with them privately and ask them to change it under My password.</p>
                     <form method="POST" autocomplete="off">
                         <?php csrf_input(); ?>
                         <input type="hidden" name="op" value="add">
@@ -64,7 +79,16 @@ $input = function ($name, $label, $type, $autocomplete) use ($err, $old) {
                         <?php $input('username', 'Username', 'text', 'off'); ?>
                         <?php $input('email', 'Email', 'email', 'off'); ?>
                         <?php $input('password', 'Temporary password', 'password', 'new-password'); ?>
-                        <button type="submit" class="btn btn-dark px-4"><i class="bi bi-person-plus me-1"></i>Add admin</button>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" for="u_role">Role</label>
+                            <select id="u_role" name="role" class="form-select">
+                                <?php foreach ($data['roles'] as $rk => $rl): ?>
+                                    <option value="<?= $rk ?>" <?= ($old['role'] ?? 'editor') === $rk ? 'selected' : '' ?>><?= $rl ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <div class="form-text"><strong>Editor:</strong> content, inbox and email. <strong>Admin:</strong> also users, notification settings and the activity log.</div>
+                        </div>
+                        <button type="submit" class="btn btn-dark px-4"><i class="bi bi-person-plus me-1"></i>Add user</button>
                     </form>
                 </div>
             </div>

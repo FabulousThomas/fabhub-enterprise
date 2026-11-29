@@ -28,6 +28,7 @@
           <li><a href="<?= URLROOT ?>/about">About us</a></li>
           <li><a href="<?= URLROOT ?>/#process">How we work</a></li>
           <li><a href="<?= URLROOT ?>/#portfolio">Work</a></li>
+          <?php if (published_posts(1)): ?><li><a href="<?= URLROOT ?>/blog">Insights</a></li><?php endif; ?>
           <li><a href="<?= URLROOT ?>/#contact">Contact</a></li>
         </ul>
       </div>

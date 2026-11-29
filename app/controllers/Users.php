@@ -108,7 +108,7 @@ class Users extends Controller
    public function login()
    {
       // Already signed in
-      if (isAdmin()) {
+      if (isStaff()) {
          redirect('admin');
       } elseif (isLoggedInUser()) {
          redirect('');
@@ -168,7 +168,7 @@ class Users extends Controller
       $_SESSION['email'] = $user->email;
       $_SESSION['role'] = $user->role;
 
-      redirect($user->role === 'admin' ? 'admin' : '');
+      redirect(in_array($user->role, ['admin', 'editor'], true) ? 'admin' : '');
    }
 
    // USER LOGOUT SESSION
@@ -176,7 +176,7 @@ class Users extends Controller
    public function logout()
    {
       if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify($_POST['csrf_token'] ?? null)) {
-         redirect(isAdmin() ? 'admin' : '');
+         redirect(isStaff() ? 'admin' : '');
       }
 
       $_SESSION = [];
