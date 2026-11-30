@@ -34,6 +34,7 @@ $navLink = function ($path, $icon, $label, $badge = 0) use ($adminPath) {
       <?php $navLink('content/service', 'bi-grid', 'Services'); ?>
       <?php $navLink('content/portfolio', 'bi-images', 'Portfolio'); ?>
       <?php $navLink('content/post', 'bi-journal-text', 'Blog posts'); ?>
+      <?php $navLink('content/testimonial', 'bi-chat-quote', 'Testimonials'); ?>
       <?php $navLink('content/faq', 'bi-question-circle', 'FAQ'); ?>
       <?php $navLink('content/stat', 'bi-123', 'Numbers strip'); ?>
       <?php $navLink('content/tech', 'bi-cpu', 'Technologies'); ?>
@@ -41,6 +42,7 @@ $navLink = function ($path, $icon, $label, $badge = 0) use ($adminPath) {
       <?php $navLink('content/why', 'bi-patch-check', 'Why us'); ?>
       <?php $navLink('site/about', 'bi-info-circle', 'About page'); ?>
       <?php $navLink('content/principle', 'bi-compass', 'Principles'); ?>
+      <?php $navLink('content/team', 'bi-people', 'Team'); ?>
 
       <div class="fh-side__label">Site</div>
       <?php $navLink('site/contact', 'bi-telephone', 'Contact & social'); ?>

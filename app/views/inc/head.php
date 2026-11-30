@@ -6,7 +6,7 @@
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <?php $pageTitle = (!empty($data['title']) ? $data['title'] . ' | ' : '') . SITENAME; ?>
   <title><?= e($pageTitle) ?></title>
-  <script>
+  <script nonce="<?= csp_nonce() ?>">
     // Pick light/dark before anything is drawn (saved choice, else the system setting), so there is no flash
     (function () {
       var t = null;
@@ -43,7 +43,7 @@
   <meta name="twitter:description" content="<?= e($meta['description']) ?>">
   <meta name="twitter:image" content="<?= e($meta['image']) ?>">
   <?php foreach ($meta['schema'] as $schema): ?>
-  <script type="application/ld+json"><?= json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+  <script type="application/ld+json" nonce="<?= csp_nonce() ?>"><?= json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
   <?php endforeach; ?>
 
   <?php require_once APPROOT . "/views/inc/links.php"; ?>
@@ -57,14 +57,12 @@
   <?php if ($trackPage && $plausible !== '' && preg_match('/^[a-z0-9.-]+$/i', $plausible)): ?>
   <script defer data-domain="<?= e($plausible) ?>" src="https://plausible.io/js/script.js"></script>
   <?php endif; ?>
-  <?php if ($trackPage && preg_match('/^G-[A-Z0-9]{4,15}$/', $ga4)): ?>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=<?= e($ga4) ?>"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', <?= json_encode($ga4) ?>, { anonymize_ip: true });
-  </script>
+  <?php
+  // Google Analytics sets cookies, so main.js loads it only after the visitor accepts (cookie banner in footer.php)
+  $gaConsent = $trackPage && preg_match('/^G-[A-Z0-9]{4,15}$/', $ga4);
+  ?>
+  <?php if ($gaConsent): ?>
+  <meta name="fh-ga4" content="<?= e($ga4) ?>">
   <?php endif; ?>
 
 </head>

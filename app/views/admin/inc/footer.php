@@ -16,8 +16,22 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
    integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
-<script>
+<script nonce="<?= csp_nonce() ?>">
 (function () {
+   // Small behaviours set with data attributes (no inline onclick/onsubmit, so the Content Security Policy can block injected scripts)
+   document.addEventListener('submit', function (e) {
+      var form = e.target.closest('form[data-confirm]');
+      if (form && !confirm(form.getAttribute('data-confirm'))) e.preventDefault();
+   });
+   document.addEventListener('change', function (e) {
+      if (e.target.matches('[data-autosubmit]') && e.target.form) e.target.form.submit();
+   });
+   document.addEventListener('click', function (e) {
+      if (e.target.closest('[data-print]')) { window.print(); return; }
+      var focus = e.target.closest('[data-focus]');
+      if (focus) setTimeout(function () { var el = document.querySelector(focus.getAttribute('data-focus')); if (el) el.focus(); }, 50);
+   });
+
    // Mobile sidebar: open/close with overlay, Escape closes
    var side = document.getElementById('fhSide');
    var overlay = document.querySelector('.fh-side__overlay');

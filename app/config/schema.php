@@ -4,6 +4,7 @@
  * Creates the database and tables if they don't exist. Safe to run more than once.
  * Called from config.php only when app/logs/schema-v{SCHEMA_VERSION} is missing.
  * To add a table or column: add it here, then bump SCHEMA_VERSION in config.php.
+ * Works on MySQL 5.7/8 and MariaDB (CI checks both): use DATETIME, not DATE, for CURRENT_TIMESTAMP defaults.
  */
 function fh_run_schema(): bool
 {
@@ -37,7 +38,7 @@ function fh_run_schema(): bool
       `category` TEXT NOT NULL , 
       `status` INT NOT NULL DEFAULT '0', 
       `invoice` VARCHAR(20) NOT NULL , 
-      `date` DATE NOT NULL DEFAULT CURRENT_TIMESTAMP , 
+      `date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP , 
       `message` TEXT NOT NULL , 
       PRIMARY KEY (`id`)) ENGINE = InnoDB;");
 
@@ -50,7 +51,7 @@ function fh_run_schema(): bool
       `message` TEXT NOT NULL , 
       `status` INT NOT NULL DEFAULT '0' , 
       `invoice` VARCHAR(20) NOT NULL , 
-      `date` DATE NOT NULL DEFAULT CURRENT_TIMESTAMP , 
+      `date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP , 
       PRIMARY KEY (`id`)) ENGINE = InnoDB;");
 
    $conn->query("CREATE TABLE IF NOT EXISTS `settings` (
@@ -58,7 +59,7 @@ function fh_run_schema(): bool
       `key` VARCHAR(50) NOT NULL,
       `value` VARCHAR(500) NOT NULL,
       `group` VARCHAR(500) NOT NULL,
-      `updated_at` DATE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (`id`)) ENGINE = InnoDB;");
 
    $conn->query("CREATE TABLE IF NOT EXISTS `portfolio` (
@@ -67,7 +68,7 @@ function fh_run_schema(): bool
       `link` VARCHAR(100) NULL,
       `info` VARCHAR(200) NULL,
       `image` VARCHAR(100) NULL,
-      `updated_at` DATE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (`id`)) ENGINE = InnoDB;");
 
    // RATE LIMITS (login lockout, form spam limits)
@@ -164,6 +165,9 @@ function fh_run_schema(): bool
       fh_add_column($conn, $table, 'referrer', "VARCHAR(255) NOT NULL DEFAULT ''");
       fh_add_column($conn, $table, 'landing', "VARCHAR(255) NOT NULL DEFAULT ''");
    }
+
+   // SIGN-OUT EVERYWHERE (schema 10): bumped on password change/reset; sessions with an older number end
+   fh_add_column($conn, 'users', 'session_version', "INT NOT NULL DEFAULT 0");
 
    // EDITABLE CONTENT (portfolio, FAQ, services, ...). `data` holds the item's fields as JSON.
    $conn->query("CREATE TABLE IF NOT EXISTS `content_items` (

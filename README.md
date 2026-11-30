@@ -75,6 +75,18 @@ BUT IF YOUR SITE IS NOT IN A FOLDER, JUST LEAVE IT THUS: /public <=
 - **Analytics**: Admin › Search & sharing. Enter a Plausible domain (no cookies) and/or a Google Analytics 4
   measurement ID. Tracking is skipped on sign-in pages and for signed-in staff.
 - **Time zone**: dates use `Africa/Lagos`; set `APP_TIMEZONE` in `secrets.php` to change it.
+- **Cookie banner**: shown only when a Google Analytics ID is set; GA loads after the visitor clicks Accept.
+- **Content Security Policy**: set in `app/config/config.php`. Inline `<script>` tags need
+  `nonce="<?= csp_nonce() ?>"`, and new external script/style hosts must be added to the policy there.
+  Use `data-confirm="…"`, `data-autosubmit` etc. instead of `onclick`/`onsubmit` attributes in admin views.
+- **Images**: uploads get 480px and 960px copies for phones automatically. For images uploaded before
+  this existed, run `php app/cli/image_sizes.php` once on the server.
+
+## Automatic checks (GitHub Actions)
+
+Every push runs `.github/workflows/checks.yml`: PHP syntax, then a fresh install on MariaDB 10.11 and
+MySQL 8.0 with a smoke test of the main pages, headers and logs (`.github/smoke-test.sh`).
+Run the same site locally without Apache: `php -S 127.0.0.1:8000 -t public .github/ci-router.php`.
 
 ## Prerequisites for MsSQL
 

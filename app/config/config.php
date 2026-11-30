@@ -35,6 +35,30 @@ if (!headers_sent()) {
    }
 }
 
+// CONTENT SECURITY POLICY: the browser only runs scripts from this site, the listed CDNs and
+// analytics, plus inline <script> tags carrying this request's nonce (see csp_nonce()).
+// An injected <script> or onclick="..." is blocked. Add a host here if you embed something new.
+define('CSP_NONCE', base64_encode(random_bytes(16)));
+if (!headers_sent() && PHP_SAPI !== 'cli') {
+   $csp = [
+      "default-src 'self'",
+      "script-src 'self' 'nonce-" . CSP_NONCE . "' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://plausible.io https://www.googletagmanager.com",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
+      "font-src 'self' https://fonts.gstatic.com data:",
+      "img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com",
+      "connect-src 'self' https://plausible.io https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
+      "frame-src 'self'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'self'",
+   ];
+   if ($isHttps) {
+      $csp[] = 'upgrade-insecure-requests';
+   }
+   header('Content-Security-Policy: ' . implode('; ', $csp));
+}
+
 // LOCAL SECRETS (DB password, emails, API tokens) live in secrets.php, which git ignores.
 // Copy secrets.example.php to secrets.php to set them up.
 if (file_exists(__DIR__ . '/secrets.php')) {
@@ -86,7 +110,7 @@ defined('ALLOW_REGISTRATION') || define('ALLOW_REGISTRATION', false);
 // DATABASE SETUP
 // Tables are created by app/config/schema.php. It runs once per schema version (and again
 // whenever SCHEMA_VERSION is bumped), not on every request.
-define('SCHEMA_VERSION', 9);
+define('SCHEMA_VERSION', 10);
 $schemaMarker = APPROOT . '/logs/schema-v' . SCHEMA_VERSION;
 if (!file_exists($schemaMarker)) {
    require_once __DIR__ . '/schema.php';

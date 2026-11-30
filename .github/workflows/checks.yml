@@ -1,0 +1,78 @@
+name: Checks
+
+# Runs on every push and pull request: PHP syntax, then installs the site on a fresh
+# database (MariaDB and MySQL 8, like most hosting) and loads the main pages.
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    name: PHP 8.3 + ${{ matrix.db.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        db:
+          - { name: MariaDB 10.11, image: "mariadb:10.11", health: "healthcheck.sh --connect --innodb_initialized" }
+          - { name: MySQL 8.0, image: "mysql:8.0", health: "mysqladmin ping -h 127.0.0.1 -proot" }
+
+    services:
+      db:
+        image: ${{ matrix.db.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="${{ matrix.db.health }}"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_mysql, mysqli, gd, zip, mbstring, openssl
+          coverage: none
+
+      - name: PHP syntax
+        run: |
+          find app public .github -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+          echo "All PHP files parse."
+
+      - name: Configure a throwaway site
+        run: |
+          cat > app/config/secrets.php <<'PHP'
+          <?php
+          define('SITE_URL', 'http://127.0.0.1:8000');
+          define('DB_HOST', '127.0.0.1');
+          define('DB_USER', 'root');
+          define('DB_PASS', 'root');
+          define('DB_NAME', 'fabhub_ci');
+          define('APP_KEY', 'ci-only-key-not-a-secret');
+          define('MY_EMAIL', 'ci@example.com');
+          PHP
+          rm -f app/logs/schema-v* app/logs/error.log
+
+      - name: Start the site
+        run: |
+          php -S 127.0.0.1:8000 -t public .github/ci-router.php > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8000/health && break; sleep 1; done
+
+      - name: Smoke test
+        run: bash .github/smoke-test.sh
+
+      - name: Command-line tools
+        run: |
+          php app/cli/backup.php
+          php app/cli/image_sizes.php
+          ! grep -q "Error: \[" app/logs/error.log 2>/dev/null
+
+      - name: Show logs on failure
+        if: failure()
+        run: |
+          echo "--- server.log"; cat server.log || true
+          echo "--- app/logs/error.log"; cat app/logs/error.log || true

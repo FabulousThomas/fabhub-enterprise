@@ -104,6 +104,17 @@ class User
       }
    }
 
+   // End every signed-in session of this account (they're checked against this number on each admin request)
+   public function bumpSessionVersion($id): int
+   {
+      $this->db->query('UPDATE users SET session_version = session_version + 1 WHERE id = :id');
+      $this->db->bind(':id', (int) $id);
+      $this->db->execute();
+      $this->db->query('SELECT session_version FROM users WHERE id = :id');
+      $this->db->bind(':id', (int) $id);
+      return (int) ($this->db->singleSet()->session_version ?? 0);
+   }
+
    public function getUserById($id)
    {
       $this->db->query('SELECT * FROM users WHERE id = :id');

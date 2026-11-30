@@ -24,7 +24,7 @@
 
          <?php if (!empty($p['cover'])): ?>
             <div class="container fh-article-width fh-post-cover">
-               <img src="<?= e(img_url($p['cover'])) ?>" alt="">
+               <?= responsive_img($p['cover'], '', '', '(max-width: 991px) 100vw, 860px', true) ?>
             </div>
          <?php endif; ?>
 

@@ -18,7 +18,7 @@
                 <article class="fh-case" data-fh-reveal style="--fh-delay:<?= ($i % 2) * 0.08 ?>s">
                     <a href="<?= e($img) ?>" class="fh-case__media glightbox" data-gallery="portfolio"
                         title="<?= e($name) ?>" aria-label="View <?= e($name) ?> screenshot">
-                        <img src="<?= e($img) ?>" alt="<?= e($name) ?> screenshot" loading="lazy">
+                        <?= responsive_img($project['image'] ?? '', $name . ' screenshot', '', '(max-width: 991px) 100vw, 50vw') ?>
                         <span class="fh-case__zoom"><i class="bi bi-arrows-angle-expand"></i></span>
                     </a>
                     <div class="fh-case__body">

@@ -17,6 +17,7 @@
       'show_services' => '_features.php',
       'show_process' => '_values.php',     // how we work
       'show_portfolio' => '_portfolio.php',
+      'show_testimonials' => '_testimonials.php', // only when some are added
       'show_why' => '_expertise.php',      // why us
       'show_faq' => '_faqs.php',
       'show_blog' => '_blog.php',          // latest posts (only when some are published)
@@ -27,10 +28,6 @@
       }
     }
     ?>
-
-    <!-- Testimonials and team are hidden until there is real content for them -->
-    <?php // include APPROOT . '/views/inc/partials/_testimonials.php' ?>
-    <?php // include APPROOT . '/views/inc/partials/_teams.php' ?>
 
     <?php if (setting_on('show_cta')): ?>
     <section class="fh-cta-wrap">

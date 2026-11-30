@@ -19,7 +19,7 @@ $pageUrl = function ($page) use ($data) {
                     <small class="text-muted">Changes made in the admin panel, newest first.</small>
                 </div>
                 <form method="GET" action="<?= URLROOT ?>/admin/activity" class="m-0">
-                    <select name="user" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Filter by person">
+                    <select name="user" class="form-select form-select-sm" data-autosubmit aria-label="Filter by person">
                         <option value="">Everyone</option>
                         <?php foreach ($data['people'] as $p): ?>
                             <option value="<?= e($p) ?>" <?= $data['user'] === $p ? 'selected' : '' ?>><?= e($p) ?></option>

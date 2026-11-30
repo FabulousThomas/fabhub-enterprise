@@ -1,97 +1,39 @@
-<section id="team" class="team section">
-
-    <!-- Section Title -->
-    <div class="container section-title" data-aos="fade-up">
-        <h2>Team</h2>
-        <p>Our hard working team</p>
-    </div><!-- End Section Title -->
-
+<?php $team = content_items('team'); ?>
+<?php if ($team): ?>
+<section id="team" class="fh-section">
     <div class="container">
 
-        <div class="row gy-4">
+        <div class="fh-section-head text-center" data-fh-reveal>
+            <div class="fh-eyebrow">Team</div>
+            <h2 class="fh-heading"><?= e(setting('team_heading')) ?></h2>
+            <?php if (setting('team_lead') !== ''): ?><p class="fh-lead mx-auto"><?= e(setting('team_lead')) ?></p><?php endif; ?>
+        </div>
 
-            <div class="col-lg-3 col-md-6 d-flex align-items-stretch" data-aos="fade-up" data-aos-delay="100">
-                <div class="team-member">
-                    <div class="member-img">
-                        <img src="assets/img/team/team-1.jpg" class="img-fluid" alt="">
-                        <div class="social">
-                            <a href=""><i class="bi bi-twitter-x"></i></a>
-                            <a href=""><i class="bi bi-facebook"></i></a>
-                            <a href=""><i class="bi bi-instagram"></i></a>
-                            <a href=""><i class="bi bi-linkedin"></i></a>
-                        </div>
+        <div class="fh-team">
+            <?php foreach ($team as $m): ?>
+                <article class="fh-member" data-fh-reveal>
+                    <div class="fh-member__photo">
+                        <?php if (!empty($m['photo'])): ?>
+                            <?= responsive_img($m['photo'], $m['name'] ?? '', '', '(max-width: 575px) 100vw, (max-width: 991px) 50vw, 25vw') ?>
+                        <?php else: ?>
+                            <span class="fh-member__initials" aria-hidden="true"><?= e(initials($m['name'] ?? '')) ?></span>
+                        <?php endif; ?>
                     </div>
-                    <div class="member-info">
-                        <h4>Walter White</h4>
-                        <span>Chief Executive Officer</span>
-                        <p>Velit aut quia fugit et et. Dolorum ea voluptate vel tempore tenetur ipsa quae aut. Ipsum
-                            exercitationem iure minima enim corporis et voluptate.</p>
+                    <div class="fh-member__body">
+                        <h3 class="fh-member__name"><?= e($m['name'] ?? '') ?></h3>
+                        <div class="fh-member__role"><?= e($m['role'] ?? '') ?></div>
+                        <?php if (!empty($m['bio'])): ?><p class="fh-member__bio"><?= e($m['bio']) ?></p><?php endif; ?>
+                        <?php if (!empty($m['linkedin']) || !empty($m['x'])): ?>
+                            <div class="fh-member__links">
+                                <?php if (!empty($m['linkedin'])): ?><a href="<?= e($m['linkedin']) ?>" target="_blank" rel="noopener" aria-label="<?= e($m['name'] ?? '') ?> on LinkedIn"><i class="bi bi-linkedin"></i></a><?php endif; ?>
+                                <?php if (!empty($m['x'])): ?><a href="<?= e($m['x']) ?>" target="_blank" rel="noopener" aria-label="<?= e($m['name'] ?? '') ?> on X"><i class="bi bi-twitter-x"></i></a><?php endif; ?>
+                            </div>
+                        <?php endif; ?>
                     </div>
-                </div>
-            </div><!-- End Team Member -->
-
-            <div class="col-lg-3 col-md-6 d-flex align-items-stretch" data-aos="fade-up" data-aos-delay="200">
-                <div class="team-member">
-                    <div class="member-img">
-                        <img src="assets/img/team/team-2.jpg" class="img-fluid" alt="">
-                        <div class="social">
-                            <a href=""><i class="bi bi-twitter-x"></i></a>
-                            <a href=""><i class="bi bi-facebook"></i></a>
-                            <a href=""><i class="bi bi-instagram"></i></a>
-                            <a href=""><i class="bi bi-linkedin"></i></a>
-                        </div>
-                    </div>
-                    <div class="member-info">
-                        <h4>Sarah Jhonson</h4>
-                        <span>Product Manager</span>
-                        <p>Quo esse repellendus quia id. Est eum et accusantium pariatur fugit nihil minima suscipit corporis.
-                            Voluptate sed quas reiciendis animi neque sapiente.</p>
-                    </div>
-                </div>
-            </div><!-- End Team Member -->
-
-            <div class="col-lg-3 col-md-6 d-flex align-items-stretch" data-aos="fade-up" data-aos-delay="300">
-                <div class="team-member">
-                    <div class="member-img">
-                        <img src="assets/img/team/team-3.jpg" class="img-fluid" alt="">
-                        <div class="social">
-                            <a href=""><i class="bi bi-twitter-x"></i></a>
-                            <a href=""><i class="bi bi-facebook"></i></a>
-                            <a href=""><i class="bi bi-instagram"></i></a>
-                            <a href=""><i class="bi bi-linkedin"></i></a>
-                        </div>
-                    </div>
-                    <div class="member-info">
-                        <h4>William Anderson</h4>
-                        <span>CTO</span>
-                        <p>Vero omnis enim consequatur. Voluptas consectetur unde qui molestiae deserunt. Voluptates enim aut
-                            architecto porro aspernatur molestiae modi.</p>
-                    </div>
-                </div>
-            </div><!-- End Team Member -->
-
-            <div class="col-lg-3 col-md-6 d-flex align-items-stretch" data-aos="fade-up" data-aos-delay="400">
-                <div class="team-member">
-                    <div class="member-img">
-                        <img src="assets/img/team/team-4.jpg" class="img-fluid" alt="">
-                        <div class="social">
-                            <a href=""><i class="bi bi-twitter-x"></i></a>
-                            <a href=""><i class="bi bi-facebook"></i></a>
-                            <a href=""><i class="bi bi-instagram"></i></a>
-                            <a href=""><i class="bi bi-linkedin"></i></a>
-                        </div>
-                    </div>
-                    <div class="member-info">
-                        <h4>Amanda Jepson</h4>
-                        <span>Accountant</span>
-                        <p>Rerum voluptate non adipisci animi distinctio et deserunt amet voluptas. Quia aut aliquid doloremque
-                            ut possimus ipsum officia.</p>
-                    </div>
-                </div>
-            </div><!-- End Team Member -->
-
+                </article>
+            <?php endforeach; ?>
         </div>
 
     </div>
-
 </section>
+<?php endif; ?>

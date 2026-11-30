@@ -56,7 +56,7 @@
 
     <div class="fh-footer__bottom">
       <span>&copy; <?= date("Y"); ?> <?= SITENAME ?>. All rights reserved.</span>
-      <span>Built in Lagos.</span>
+      <span>Built in Lagos.<?php if (!empty($gaConsent)): ?> · <a href="#" data-consent="open">Cookie settings</a><?php endif; ?></span>
     </div>
   </div>
 </footer>
@@ -71,6 +71,17 @@
 <a href="<?= e($waLink) ?>" class="fh-whatsapp" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">
   <i class="bi bi-whatsapp" aria-hidden="true"></i><span>Chat with us</span>
 </a>
+<?php endif; ?>
+
+<?php if (!empty($gaConsent)): ?>
+<!-- Cookie choice for Google Analytics (handled in main.js; nothing loads until "Accept") -->
+<div class="fh-consent" id="fhConsent" role="dialog" aria-live="polite" aria-label="Cookie choice" hidden>
+  <p><i class="bi bi-cookie" aria-hidden="true"></i> We'd like to use cookies to count visits (Google Analytics), so we can improve the site. Nothing is shared for advertising.</p>
+  <div class="fh-consent__actions">
+    <button type="button" class="fh-btn fh-btn--primary" data-consent="granted">Accept</button>
+    <button type="button" class="fh-btn fh-btn--ghost" data-consent="denied">No thanks</button>
+  </div>
+</div>
 <?php endif; ?>
 
 <!-- Scroll Top -->

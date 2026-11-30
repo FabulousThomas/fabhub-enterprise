@@ -7,7 +7,7 @@
 <!-- Main JS File -->
 <script src="<?= URLROOT ?>/assets/js/main.js?v=<?= @filemtime(dirname(APPROOT) . '/public/assets/js/main.js') ?>"></script>
 
-<script>
+<script nonce="<?= csp_nonce() ?>">
     // --- Reveal on Scroll Logic ---
     function reveal() {
         var reveals = document.querySelectorAll(".reveal");

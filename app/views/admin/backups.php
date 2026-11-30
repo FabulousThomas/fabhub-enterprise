@@ -58,7 +58,7 @@ $last = $data['backups'][0]['time'] ?? 0;
                                                     </form>
                                                 <?php endif; ?>
                                                 <form method="POST" action="<?= URLROOT ?>/admin/backups/delete" class="d-inline"
-                                                    onsubmit="return confirm('Delete this backup? This cannot be undone.');">
+                                                    data-confirm="Delete this backup? This cannot be undone.">
                                                     <?php csrf_input(); ?>
                                                     <input type="hidden" name="name" value="<?= e($b['name']) ?>">
                                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i><span class="visually-hidden">Delete</span></button>

@@ -5,7 +5,7 @@ $url = post_url($post);
 <article class="fh-post-card">
     <a href="<?= e($url) ?>" class="fh-post-card__media" tabindex="-1" aria-hidden="true">
         <?php if (!empty($post['cover'])): ?>
-            <img src="<?= e(img_url($post['cover'])) ?>" alt="" loading="lazy">
+            <?= responsive_img($post['cover'], '', '', '(max-width: 767px) 100vw, (max-width: 1199px) 50vw, 33vw') ?>
         <?php else: ?>
             <span class="fh-post-card__placeholder"><i class="bi bi-journal-text"></i></span>
         <?php endif; ?>

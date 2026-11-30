@@ -40,7 +40,7 @@ $gallery = array_filter([$p['image_2'] ?? '', $p['image_3'] ?? '']);
       <section class="fh-project-shot">
          <div class="container">
             <a href="<?= e(img_url($p['image'] ?? '')) ?>" class="glightbox fh-project-shot__frame" data-gallery="project">
-               <img src="<?= e(img_url($p['image'] ?? '')) ?>" alt="<?= e($p['name'] ?? '') ?> screenshot">
+               <?= responsive_img($p['image'] ?? '', ($p['name'] ?? '') . ' screenshot', '', '(max-width: 1199px) 100vw, 1140px', true) ?>
             </a>
          </div>
       </section>
@@ -79,7 +79,7 @@ $gallery = array_filter([$p['image_2'] ?? '', $p['image_3'] ?? '']);
                   <?php if ($gallery): ?>
                      <div class="fh-gallery">
                         <?php foreach ($gallery as $img): ?>
-                           <a href="<?= e(img_url($img)) ?>" class="glightbox" data-gallery="project"><img src="<?= e(img_url($img)) ?>" alt="<?= e($p['name'] ?? '') ?> screenshot" loading="lazy"></a>
+                           <a href="<?= e(img_url($img)) ?>" class="glightbox" data-gallery="project"><?= responsive_img($img, ($p['name'] ?? '') . ' screenshot', '', '(max-width: 767px) 100vw, 50vw') ?></a>
                         <?php endforeach; ?>
                      </div>
                   <?php endif; ?>

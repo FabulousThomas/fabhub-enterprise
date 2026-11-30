@@ -13,10 +13,14 @@ class Admin extends Controller
 
         // Re-check the account on every request, so a removed account or a changed role
         // takes effect immediately instead of at the next sign-in
-        $me = $this->commonModel->selectSingle('SELECT `role` FROM `users` WHERE `id` = :id', [':id' => (int) ($_SESSION['userid'] ?? 0)]);
-        if (!$me || !in_array($me->role, ['admin', 'editor'], true)) {
+        $me = $this->commonModel->selectSingle('SELECT `role`, `session_version` FROM `users` WHERE `id` = :id', [':id' => (int) ($_SESSION['userid'] ?? 0)]);
+        $stale = $me && (int) $me->session_version !== (int) ($_SESSION['session_version'] ?? 0);
+        if (!$me || !in_array($me->role, ['admin', 'editor'], true) || $stale) {
             $_SESSION = [];
             session_regenerate_id(true);
+            if ($stale) {
+                flashMsg('users_msg', 'You were signed out because the password was changed or all devices were signed out. Please sign in again.', 'alert alert-warning');
+            }
             redirect('users/login');
         }
         $_SESSION['role'] = $me->role;
@@ -948,9 +952,11 @@ class Admin extends Controller
                 $errors['confirm_password'] = 'The passwords do not match.';
             } else {
                 $userModel->updatePassword($me->id, $new);
+                // Sign out other devices; this one stays signed in
+                $_SESSION['session_version'] = $userModel->bumpSessionVersion($me->id);
                 session_regenerate_id(true);
                 log_activity('Changed own password');
-                flashToast('Saved', 'Your password has been changed.', 'success');
+                flashToast('Saved', 'Your password has been changed. Any other devices were signed out.', 'success');
                 redirect('admin/account');
             }
             alert('Error', $errors['form'] ?? reset($errors), 'danger');
@@ -970,6 +976,18 @@ class Admin extends Controller
             'setupUri' => $setupSecret ? Totp::uri($setupSecret, html_entity_decode($me->email ?? '', ENT_QUOTES, 'UTF-8'), preg_replace('/\s+(ENTERPRISE\s+)?LIMITED$/i', '', SITENAME)) : '',
             'newCodes' => $newCodes,
         ]);
+    }
+
+    // POST /admin/signout : sign out every other device signed in to your account
+    public function signout()
+    {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && csrf_verify($_POST['csrf_token'] ?? null)) {
+            $_SESSION['session_version'] = $this->model('User')->bumpSessionVersion((int) ($_SESSION['userid'] ?? 0));
+            session_regenerate_id(true);
+            log_activity('Signed out other devices');
+            flashToast('Done', 'All other devices have been signed out.', 'success');
+        }
+        redirect('admin/account');
     }
 
     /*

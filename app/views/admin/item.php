@@ -124,7 +124,7 @@ $firstName = explode(' ', trim(html_entity_decode((string) $item->name, ENT_QUOT
                         <div class="fh-note">
                             <div class="fh-note__meta">
                                 <span><?= e($n->author ?: 'Admin') ?> · <?= e(date('j M Y, g:i A', strtotime($n->created_at))) ?></span>
-                                <form action="<?= URLROOT ?>/admin/note" method="POST" class="m-0" onsubmit="return confirm('Delete this note?');">
+                                <form action="<?= URLROOT ?>/admin/note" method="POST" class="m-0" data-confirm="Delete this note?">
                                     <?php csrf_input(); ?>
                                     <input type="hidden" name="type" value="<?= $type ?>">
                                     <input type="hidden" name="id" value="<?= (int) $item->id ?>">
@@ -167,7 +167,7 @@ $firstName = explode(' ', trim(html_entity_decode((string) $item->name, ENT_QUOT
                 <?php endif; ?>
 
                 <div class="bg-light rounded p-4 d-grid gap-2">
-                    <a class="btn btn-dark" href="#reply" onclick="setTimeout(function(){var b=document.getElementById('r_body'); if(b) b.focus();},50)">
+                    <a class="btn btn-dark" href="#reply" data-focus="#r_body">
                         <i class="bi bi-reply me-2"></i>Reply</a>
 
                     <form action="<?= URLROOT ?>/admin/update" method="POST" class="d-grid">
@@ -182,7 +182,7 @@ $firstName = explode(' ', trim(html_entity_decode((string) $item->name, ENT_QUOT
                     </form>
 
                     <form action="<?= URLROOT ?>/admin/update" method="POST" class="d-grid"
-                        onsubmit="return confirm('Delete this <?= $isEnquiry ? 'enquiry' : 'message' ?> permanently? This cannot be undone.');">
+                        data-confirm="Delete this <?= $isEnquiry ? 'enquiry' : 'message' ?> permanently? This cannot be undone.">
                         <?php csrf_input(); ?>
                         <input type="hidden" name="type" value="<?= $type ?>">
                         <input type="hidden" name="id" value="<?= (int) $item->id ?>">

@@ -12,7 +12,7 @@ $previewLink = URLROOT . ($type === 'principle' ? '/about' : '/');
 
 // Small POST form for one row action
 $action = function ($id, $op, $label, $class, $confirm = '') use ($type) {
-    $onsubmit = $confirm ? ' onsubmit="return confirm(' . e(json_encode($confirm)) . ');"' : '';
+    $onsubmit = $confirm ? ' data-confirm="' . e($confirm) . '"' : '';
     echo '<form action="' . URLROOT . '/admin/contentaction" method="POST" class="d-inline"' . $onsubmit . '>';
     csrf_input();
     echo '<input type="hidden" name="type" value="' . $type . '"><input type="hidden" name="id" value="' . (int) $id . '">';

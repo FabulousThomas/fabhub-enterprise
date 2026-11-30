@@ -1,135 +1,37 @@
-<section id="testimonials" class="testimonials section d-none">
+<?php $testimonials = content_items('testimonial'); ?>
+<?php if ($testimonials): ?>
+<section id="testimonials" class="fh-section fh-section--soft">
+    <div class="container">
 
-    <!-- Section Title -->
-    <div class="container section-title" data-aos="fade-up">
-        <h2>Testimonials</h2>
-        <p>What they are saying about us<br></p>
-    </div><!-- End Section Title -->
+        <div class="fh-section-head text-center" data-fh-reveal>
+            <div class="fh-eyebrow">Testimonials</div>
+            <h2 class="fh-heading"><?= e(setting('testimonials_heading')) ?></h2>
+        </div>
 
-    <div class="container" data-aos="fade-up" data-aos-delay="100">
-
-        <div class="swiper init-swiper">
-            <script type="application/json" class="swiper-config">
-                {
-                    "loop": true,
-                    "speed": 600,
-                    "autoplay": {
-                        "delay": 5000
-                    },
-                    "slidesPerView": "auto",
-                    "pagination": {
-                        "el": ".swiper-pagination",
-                        "type": "bullets",
-                        "clickable": true
-                    },
-                    "breakpoints": {
-                        "320": {
-                            "slidesPerView": 1,
-                            "spaceBetween": 40
-                        },
-                        "1200": {
-                            "slidesPerView": 3,
-                            "spaceBetween": 1
-                        }
-                    }
-                }
-            </script>
-            <div class="swiper-wrapper">
-
-                <div class="swiper-slide">
-                    <div class="testimonial-item">
-                        <div class="stars">
-                            <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i
-                                class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
-                        </div>
-                        <p>
-                            Proin iaculis purus consequat sem cure digni ssim donec porttitora entum suscipit rhoncus. Accusantium
-                            quam, ultricies eget id, aliquam eget nibh et. Maecen aliquam, risus at semper.
-                        </p>
-                        <div class="profile mt-auto">
-                            <img src="assets/img/testimonials/testimonials-1.jpg" class="testimonial-img" alt="">
-                            <h3>Saul Goodman</h3>
-                            <h4>Ceo &amp; Founder</h4>
-                        </div>
-                    </div>
-                </div><!-- End testimonial item -->
-
-                <div class="swiper-slide">
-                    <div class="testimonial-item">
-                        <div class="stars">
-                            <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i
-                                class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
-                        </div>
-                        <p>
-                            Export tempor illum tamen malis malis eram quae irure esse labore quem cillum quid cillum eram malis
-                            quorum velit fore eram velit sunt aliqua noster fugiat irure amet legam anim culpa.
-                        </p>
-                        <div class="profile mt-auto">
-                            <img src="assets/img/testimonials/testimonials-2.jpg" class="testimonial-img" alt="">
-                            <h3>Sara Wilsson</h3>
-                            <h4>Designer</h4>
-                        </div>
-                    </div>
-                </div><!-- End testimonial item -->
-
-                <div class="swiper-slide">
-                    <div class="testimonial-item">
-                        <div class="stars">
-                            <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i
-                                class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
-                        </div>
-                        <p>
-                            Enim nisi quem export duis labore cillum quae magna enim sint quorum nulla quem veniam duis minim
-                            tempor labore quem eram duis noster aute amet eram fore quis sint minim.
-                        </p>
-                        <div class="profile mt-auto">
-                            <img src="assets/img/testimonials/testimonials-3.jpg" class="testimonial-img" alt="">
-                            <h3>Jena Karlis</h3>
-                            <h4>Store Owner</h4>
-                        </div>
-                    </div>
-                </div><!-- End testimonial item -->
-
-                <div class="swiper-slide">
-                    <div class="testimonial-item">
-                        <div class="stars">
-                            <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i
-                                class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
-                        </div>
-                        <p>
-                            Fugiat enim eram quae cillum dolore dolor amet nulla culpa multos export minim fugiat minim velit
-                            minim dolor enim duis veniam ipsum anim magna sunt elit fore quem dolore labore illum veniam.
-                        </p>
-                        <div class="profile mt-auto">
-                            <img src="assets/img/testimonials/testimonials-4.jpg" class="testimonial-img" alt="">
-                            <h3>Matt Brandon</h3>
-                            <h4>Freelancer</h4>
-                        </div>
-                    </div>
-                </div><!-- End testimonial item -->
-
-                <div class="swiper-slide">
-                    <div class="testimonial-item">
-                        <div class="stars">
-                            <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i
-                                class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
-                        </div>
-                        <p>
-                            Quis quorum aliqua sint quem legam fore sunt eram irure aliqua veniam tempor noster veniam enim culpa
-                            labore duis sunt culpa nulla illum cillum fugiat legam esse veniam culpa fore nisi cillum quid.
-                        </p>
-                        <div class="profile mt-auto">
-                            <img src="assets/img/testimonials/testimonials-5.jpg" class="testimonial-img" alt="">
-                            <h3>John Larson</h3>
-                            <h4>Entrepreneur</h4>
-                        </div>
-                    </div>
-                </div><!-- End testimonial item -->
-
-            </div>
-            <div class="swiper-pagination"></div>
+        <div class="fh-testimonials<?= count($testimonials) === 1 ? ' fh-testimonials--single' : '' ?>">
+            <?php foreach ($testimonials as $t): ?>
+                <figure class="fh-testimonial" data-fh-reveal>
+                    <i class="bi bi-quote fh-testimonial__mark" aria-hidden="true"></i>
+                    <blockquote class="fh-testimonial__text"><?= nl2br(e($t['quote'] ?? '')) ?></blockquote>
+                    <figcaption class="fh-person">
+                        <?php if (!empty($t['photo'])): ?>
+                            <?= responsive_img($t['photo'], '', 'fh-person__photo', '56px') ?>
+                        <?php else: ?>
+                            <span class="fh-person__photo fh-person__initials" aria-hidden="true"><?= e(initials($t['name'] ?? '')) ?></span>
+                        <?php endif; ?>
+                        <span>
+                            <?php if (!empty($t['link'])): ?>
+                                <a href="<?= e($t['link']) ?>" target="_blank" rel="noopener nofollow" class="fh-person__name"><?= e($t['name'] ?? '') ?></a>
+                            <?php else: ?>
+                                <strong class="fh-person__name"><?= e($t['name'] ?? '') ?></strong>
+                            <?php endif; ?>
+                            <?php if (!empty($t['role'])): ?><span class="fh-person__role"><?= e($t['role']) ?></span><?php endif; ?>
+                        </span>
+                    </figcaption>
+                </figure>
+            <?php endforeach; ?>
         </div>
 
     </div>
-
 </section>
+<?php endif; ?>

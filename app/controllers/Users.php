@@ -329,6 +329,7 @@ class Users extends Controller
             $this->data['errors']['confirm_password'] = 'The passwords do not match.';
          } else {
             $this->userModel->updatePassword($row->user_id, $new);
+            $this->userModel->bumpSessionVersion($row->user_id); // sign out anyone using the old password
             $db->delete('DELETE FROM `password_resets` WHERE `user_id` = :u', [':u' => $row->user_id]);
             rateLimitClear('login-email:' . strtolower($row->email));
             $_SESSION['email'] = $row->email; // so the activity log shows who
@@ -352,6 +353,7 @@ class Users extends Controller
       $_SESSION['userid'] = $user->id;
       $_SESSION['email'] = $user->email;
       $_SESSION['role'] = $user->role;
+      $_SESSION['session_version'] = (int) ($user->session_version ?? 0);
 
       redirect(in_array($user->role, ['admin', 'editor'], true) ? 'admin' : '');
    }

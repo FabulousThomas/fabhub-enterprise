@@ -31,6 +31,14 @@ $grouped = trim(chunk_split($data['setupSecret'], 4, ' '));
                         <?php $field('confirm_password', 'Confirm new password', 'new-password'); ?>
                         <button type="submit" class="btn btn-dark px-4 mt-2">Change password</button>
                     </form>
+
+                    <hr class="my-4">
+                    <h6 class="mb-1">Signed in somewhere else?</h6>
+                    <p class="text-muted small mb-3">Changing your password signs out your other devices automatically. You can also do it on its own, e.g. after using a shared computer.</p>
+                    <form method="POST" action="<?= URLROOT ?>/admin/signout" data-confirm="Sign out every other device signed in to your account?">
+                        <?php csrf_input(); ?>
+                        <button type="submit" class="btn btn-outline-dark btn-sm"><i class="bi bi-box-arrow-right me-1"></i> Sign out other devices</button>
+                    </form>
                 </div>
             </div>
 
@@ -52,7 +60,7 @@ $grouped = trim(chunk_split($data['setupSecret'], 4, ' '));
                                 <?php foreach ($data['newCodes'] as $c): ?><code><?= e($c) ?></code><?php endforeach; ?>
                             </div>
                             <button type="button" class="btn btn-sm btn-outline-dark" data-copy="#recoveryCodes"><i class="bi bi-clipboard"></i> Copy</button>
-                            <button type="button" class="btn btn-sm btn-outline-dark" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark" data-print><i class="bi bi-printer"></i> Print</button>
                         </div>
                     <?php endif; ?>
 
@@ -68,7 +76,7 @@ $grouped = trim(chunk_split($data['setupSecret'], 4, ' '));
                                 <button type="submit" class="btn btn-outline-dark">New codes</button>
                             </div>
                         </form>
-                        <form method="POST" action="<?= URLROOT ?>/admin/twostep/disable" onsubmit="return confirm('Turn off two-step login? Your account will be protected by your password only.');">
+                        <form method="POST" action="<?= URLROOT ?>/admin/twostep/disable" data-confirm="Turn off two-step login? Your account will be protected by your password only.">
                             <?php csrf_input(); ?>
                             <label class="form-label fw-semibold" for="pwOff">Turn off two-step login</label>
                             <div class="input-group">
@@ -113,7 +121,7 @@ $grouped = trim(chunk_split($data['setupSecret'], 4, ' '));
 
     <?php if ($data['setupSecret']): ?>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-        <script>
+        <script nonce="<?= csp_nonce() ?>">
             (function () {
                 var el = document.getElementById('totpQr');
                 if (!el || typeof QRCode === 'undefined') { if (el) el.hidden = true; return; }
@@ -121,7 +129,7 @@ $grouped = trim(chunk_split($data['setupSecret'], 4, ' '));
             })();
         </script>
     <?php endif; ?>
-    <script>
+    <script nonce="<?= csp_nonce() ?>">
         document.querySelectorAll('[data-copy]').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 var src = document.querySelector(btn.getAttribute('data-copy'));

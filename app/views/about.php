@@ -59,6 +59,8 @@
       <!-- How we work (shared with the home page) -->
       <?php include APPROOT . '/views/inc/partials/_values.php' ?>
 
+      <?php include APPROOT . '/views/inc/partials/_teams.php' ?>
+
       <!-- Call to action -->
       <section class="fh-cta-wrap">
          <div class="container">

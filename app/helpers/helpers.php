@@ -65,6 +65,12 @@ function renderAlerts(): void
 }
 
 // Escape for HTML output without double-escaping values that were stored escaped
+// Nonce for inline <script nonce="..."> tags allowed by the Content Security Policy (config.php)
+function csp_nonce(): string
+{
+    return defined('CSP_NONCE') ? CSP_NONCE : '';
+}
+
 function e($value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8', false);
@@ -508,7 +514,96 @@ function save_uploaded_image(string $field, string $folder): ?string
     if (!imagewebp($dst, $dir . '/' . $name, 82)) {
         throw new RuntimeException('The image could not be saved.');
     }
+    image_make_sizes($dst, $dir . '/' . $name);
     return 'uploads/' . $folder . '/' . $name;
+}
+
+// Widths of the smaller copies made of each upload, so phones download less (see responsive_img())
+const IMAGE_SIZES = [480, 960];
+
+// Save smaller copies next to an image: photo.webp -> photo-480.webp, photo-960.webp (only sizes smaller than it)
+function image_make_sizes($img, string $file): void
+{
+    $w = imagesx($img);
+    $h = imagesy($img);
+    foreach (IMAGE_SIZES as $size) {
+        if ($w <= $size * 1.15) {
+            continue; // barely smaller than the original: not worth a copy
+        }
+        $sh = (int) round($h * $size / $w);
+        $copy = imagecreatetruecolor($size, $sh);
+        imagealphablending($copy, false);
+        imagesavealpha($copy, true);
+        imagecopyresampled($copy, $img, 0, 0, 0, 0, $size, $sh, $w, $h);
+        imagewebp($copy, preg_replace('/\.webp$/', "-$size.webp", $file), 80);
+        imagedestroy($copy);
+    }
+}
+
+// Width and height of an image under public/assets/img (cached per request), or null
+function image_size(string $path): ?array
+{
+    static $cache = [];
+    if (!array_key_exists($path, $cache)) {
+        $file = dirname(APPROOT) . '/public/assets/img/' . ltrim($path, '/');
+        $info = (strpos($path, '..') === false && is_file($file)) ? @getimagesize($file) : false;
+        $cache[$path] = $info ? [(int) $info[0], (int) $info[1]] : null;
+    }
+    return $cache[$path];
+}
+
+/*
+ * <img> for an image under public/assets/img, with its real width/height (no layout jump while
+ * loading), smaller copies for phones when they exist (srcset), and lazy loading unless $eager.
+ * $sizes tells the browser how wide the image is shown, e.g. '(max-width: 991px) 100vw, 50vw'.
+ */
+function responsive_img(string $path, string $alt = '', string $class = '', string $sizes = '100vw', bool $eager = false): string
+{
+    $attrs = ['src' => img_url($path), 'alt' => $alt];
+    $dims = image_size($path);
+    if ($dims) {
+        [$w, $h] = $dims;
+        $set = [];
+        if (preg_match('/\.webp$/', $path)) {
+            foreach (IMAGE_SIZES as $size) {
+                $small = preg_replace('/\.webp$/', "-$size.webp", $path);
+                if ($size < $w && image_size($small)) {
+                    $set[] = img_url($small) . " {$size}w";
+                }
+            }
+        }
+        if ($set) {
+            $set[] = img_url($path) . " {$w}w";
+            $attrs['srcset'] = implode(', ', $set);
+            $attrs['sizes'] = $sizes;
+        }
+        $attrs['width'] = $w;
+        $attrs['height'] = $h;
+    }
+    if ($class !== '') {
+        $attrs['class'] = $class;
+    }
+    $attrs['loading'] = $eager ? 'eager' : 'lazy';
+    $attrs['decoding'] = 'async';
+    if ($eager) {
+        $attrs['fetchpriority'] = 'high';
+    }
+    $html = '<img';
+    foreach ($attrs as $k => $v) {
+        $html .= ' ' . $k . '="' . e((string) $v) . '"';
+    }
+    return $html . '>';
+}
+
+// Initials for a placeholder avatar, e.g. "Ada Lovelace" -> "AL"
+function initials(string $name): string
+{
+    $words = preg_split('/\s+/u', trim(html_entity_decode($name, ENT_QUOTES, 'UTF-8'))) ?: [];
+    $letters = '';
+    foreach (array_slice(array_filter($words), 0, 2) as $w) {
+        $letters .= mb_strtoupper(mb_substr($w, 0, 1));
+    }
+    return $letters !== '' ? $letters : '?';
 }
 
 // EXIF orientation (1-8) of a JPEG, read directly so the exif extension isn't needed. 1 = upright.

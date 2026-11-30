@@ -48,13 +48,13 @@ $to = min($data['total'], $data['page'] * 20);
                     <input type="search" name="q" value="<?= e($data['q']) ?>" class="form-control"
                         placeholder="Search name, email, message…" aria-label="Search <?= strtolower($data['title']) ?>">
                 </div>
-                <select name="status" class="form-select" aria-label="Status" onchange="this.form.submit()">
+                <select name="status" class="form-select" aria-label="Status" data-autosubmit>
                     <?php foreach (['' => 'All statuses', 'new' => 'New', 'handled' => 'Handled'] as $val => $label): ?>
                         <option value="<?= $val ?>" <?= ($data['filter'] === 'all' ? '' : $data['filter']) === $val ? 'selected' : '' ?>><?= $label ?></option>
                     <?php endforeach; ?>
                 </select>
                 <?php if ($isEnquiries && $data['categories']): ?>
-                    <select name="category" class="form-select" aria-label="Category" onchange="this.form.submit()">
+                    <select name="category" class="form-select" aria-label="Category" data-autosubmit>
                         <option value="">All categories</option>
                         <?php foreach ($data['categories'] as $cat): ?>
                             <option value="<?= e($cat) ?>" <?= $data['category'] === $cat ? 'selected' : '' ?>><?= e($cat) ?></option>
@@ -62,7 +62,7 @@ $to = min($data['total'], $data['page'] * 20);
                     </select>
                 <?php endif; ?>
                 <?php if ($data['sources']): ?>
-                    <select name="source" class="form-select" aria-label="Source" onchange="this.form.submit()">
+                    <select name="source" class="form-select" aria-label="Source" data-autosubmit>
                         <option value="">All sources</option>
                         <?php foreach ($data['sources'] as $src): ?>
                             <option value="<?= e($src) ?>" <?= $data['source'] === $src ? 'selected' : '' ?>><?= e($src) ?></option>

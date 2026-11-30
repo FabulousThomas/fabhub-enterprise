@@ -271,3 +271,63 @@ document.addEventListener('DOMContentLoaded', function () {
     if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
   }
 })();
+
+// Cookie choice for Google Analytics: GA is loaded only after "Accept" (see the banner in footer.php)
+(function () {
+  var meta = document.querySelector('meta[name="fh-ga4"]');
+  if (!meta) return;
+  var id = meta.getAttribute('content');
+  var banner = document.getElementById('fhConsent');
+  var KEY = 'fh-consent';
+
+  function saved() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function save(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+  function show(open) { if (banner) banner.hidden = !open; }
+
+  function loadGa() {
+    if (window.fhGaLoaded) return;
+    window.fhGaLoaded = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', id, { anonymize_ip: true });
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+    document.head.appendChild(s);
+  }
+
+  // Remove Google Analytics cookies (_ga, _ga_XXXX) when the visitor says no
+  function clearGaCookies() {
+    var host = location.hostname.split('.');
+    document.cookie.split(';').forEach(function (c) {
+      var name = c.split('=')[0].trim();
+      if (name.indexOf('_ga') !== 0) return;
+      for (var i = 0; i < host.length; i++) {
+        var domain = host.slice(i).join('.');
+        document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=' + domain;
+      }
+      document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+    });
+  }
+
+  var choice = saved();
+  if (choice === 'granted') loadGa();
+  else if (choice !== 'denied') show(true);
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-consent]');
+    if (!btn) return;
+    e.preventDefault();
+    var value = btn.getAttribute('data-consent');
+    if (value === 'open') { show(true); return; }
+    save(value);
+    show(false);
+    if (value === 'granted') {
+      loadGa();
+    } else {
+      clearGaCookies();
+      if (window.fhGaLoaded) location.reload(); // stop the already-loaded script
+    }
+  });
+})();

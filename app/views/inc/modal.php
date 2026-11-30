@@ -97,7 +97,7 @@ $timelines = $splitList(setting('quote_timelines'));
     </div>
 </div>
 
-<script>
+<script nonce="<?= csp_nonce() ?>">
 // Two-step behaviour for the quote form
 (function () {
     var form = document.querySelector('[data-quote-form]');
