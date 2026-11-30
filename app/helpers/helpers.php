@@ -65,6 +65,61 @@ function renderAlerts(): void
 }
 
 // Escape for HTML output without double-escaping values that were stored escaped
+/*
+ * Run slow work (sending email, Telegram, backups) after the visitor has their page, so they don't
+ * wait for it. Jobs run when the request ends; the response is finished first: fastcgi/LiteSpeed
+ * close it directly, and on Apache mod_php the buffered output is sent with Content-Length and
+ * "Connection: close" so the browser stops waiting.
+ */
+function after_response(callable $job): void
+{
+    if (!isset($GLOBALS['fh_after_response'])) {
+        $GLOBALS['fh_after_response'] = [];
+        register_shutdown_function('fh_run_after_response');
+    }
+    $GLOBALS['fh_after_response'][] = $job;
+}
+
+function fh_run_after_response(): void
+{
+    $jobs = $GLOBALS['fh_after_response'] ?? [];
+    $GLOBALS['fh_after_response'] = [];
+    if (!$jobs) {
+        return;
+    }
+    ignore_user_abort(true);
+    @set_time_limit(120);
+    if (PHP_SAPI !== 'cli') {
+        // Release the session first, or the next page (e.g. after a redirect) waits for it
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+        if (function_exists('fastcgi_finish_request')) {
+            fastcgi_finish_request();
+        } elseif (function_exists('litespeed_finish_request')) {
+            litespeed_finish_request();
+        } else {
+            $out = '';
+            while (ob_get_level() > 0) {
+                $out = (string) ob_get_clean() . $out;
+            }
+            if (!headers_sent() && !ini_get('zlib.output_compression')) {
+                header('Content-Length: ' . strlen($out));
+                header('Connection: close');
+            }
+            echo $out;
+            flush();
+        }
+    }
+    foreach ($jobs as $job) {
+        try {
+            $job();
+        } catch (Throwable $e) {
+            app_log('Background job failed: ' . $e->getMessage());
+        }
+    }
+}
+
 // Nonce for inline <script nonce="..."> tags allowed by the Content Security Policy (config.php)
 function csp_nonce(): string
 {

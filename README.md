@@ -70,6 +70,8 @@ BUT IF YOUR SITE IS NOT IN A FOLDER, JUST LEAVE IT THUS: /public <=
   `0 2 * * * php /path/to/site/app/cli/backup.php` (add `--email` to email the database to the team).
   Turn on "Email the database to the team" on the Backups page for an off-server copy.
   Also keep a copy of `app/config/app_key.php`: it decrypts the SMTP/Telegram passwords saved in the dashboard.
+- **Site health**: Admin › Site health lists what is set up and what still needs attention (HTTPS, database
+  account, email, backups, two-step login, content, recent PHP warnings). Check it right after going live.
 - **Uptime monitoring**: point UptimeRobot (or similar) at `https://your-domain/health`. It answers
   `200 {"status":"ok"}` when the site and database work, and `503` when they don't.
 - **Analytics**: Admin › Search & sharing. Enter a Plausible domain (no cookies) and/or a Google Analytics 4

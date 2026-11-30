@@ -25,17 +25,8 @@ class Admin extends Controller
         }
         $_SESSION['role'] = $me->role;
 
-        // Daily automatic backup, done after the page has been sent where the server allows it
-        register_shutdown_function(function () {
-            try {
-                if (function_exists('fastcgi_finish_request')) {
-                    fastcgi_finish_request();
-                }
-                Backup::runAutomaticIfDue();
-            } catch (Throwable $e) {
-                app_log('Automatic backup error: ' . $e->getMessage());
-            }
-        });
+        // Daily automatic backup, done after the page has been sent
+        after_response(fn() => Backup::runAutomaticIfDue());
     }
 
     // Stop editors at admin-only pages (users, notification settings, activity log)
@@ -853,6 +844,29 @@ class Admin extends Controller
         }
 
         return [$clean, $errors];
+    }
+
+    /* ================= SITE HEALTH ================= */
+
+    // /admin/health : checklist of what is set up and what needs attention (admins only)
+    public function health($action = '')
+    {
+        $this->requireAdmin();
+        // POST /admin/health/clearlog : empty app/logs/error.log
+        if ($action === 'clearlog') {
+            if ($_SERVER['REQUEST_METHOD'] === 'POST' && csrf_verify($_POST['csrf_token'] ?? null)) {
+                @file_put_contents(APPROOT . '/logs/error.log', '');
+                log_activity('Cleared the error log');
+                flashToast('Cleared', 'The error log is empty. New warnings will show here.', 'success');
+            }
+            redirect('admin/health');
+        }
+        $health = new SiteHealth($this->commonModel);
+        $this->view('admin/health', [
+            'title' => 'Site health',
+            'groups' => $health->run(),
+            'local' => $health->isLocal(),
+        ]);
     }
 
     /* ================= BACKUPS ================= */

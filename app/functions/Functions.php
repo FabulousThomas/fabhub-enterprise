@@ -94,7 +94,7 @@ class Functions extends Controller
    public function getEnquiry()
    {
       $id = $this->pageModel->lastInsertId();
-      Notifier::newLead('enquiry', [
+      $lead = [
          'name' => $this->formData['name'],
          'email' => $this->formData['email'],
          'reference' => $this->data[':invoice'],
@@ -106,7 +106,9 @@ class Functions extends Controller
             'Came from' => lead_source_text((object) lead_source()),
          ],
          'message' => $this->formData['message'],
-      ], URLROOT . '/admin/item/enquiries/' . $id);
+      ];
+      // Sent after the visitor sees "Thank you", so a slow mail server doesn't keep them waiting
+      after_response(fn() => Notifier::newLead('enquiry', $lead, URLROOT . '/admin/item/enquiries/' . $id));
    }
 
    // === CONTACT ===
@@ -139,12 +141,13 @@ class Functions extends Controller
    public function getMessage()
    {
       $id = $this->pageModel->lastInsertId();
-      Notifier::newLead('message', [
+      $lead = [
          'name' => $this->formData['name'],
          'email' => $this->formData['email'],
          'reference' => $this->data[':invoice'],
          'fields' => ['Subject' => $this->formData['subject'] ?? '', 'Came from' => lead_source_text((object) lead_source())],
          'message' => $this->formData['message'],
-      ], URLROOT . '/admin/item/messages/' . $id);
+      ];
+      after_response(fn() => Notifier::newLead('message', $lead, URLROOT . '/admin/item/messages/' . $id));
    }
 }

@@ -264,3 +264,13 @@ form > .fh-form-section:first-of-type { margin-top: 0; padding-top: 0; border-to
 .fh-sources td, .fh-sources th { padding-top: 8px; padding-bottom: 8px; }
 .fh-bar { height: 8px; border-radius: 4px; background: #eef1f5; overflow: hidden; min-width: 80px; }
 .fh-bar span { display: block; height: 100%; border-radius: 4px; background: var(--fh-red, #bf2118); }
+
+/* ---------- Site health ---------- */
+.fh-health { list-style: none; margin: 0; padding: 0; }
+.fh-health__item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--fh-line); }
+.fh-health__item:first-child { border-top: 0; padding-top: 0; }
+.fh-health__item > .bi { font-size: 18px; line-height: 1.3; flex-shrink: 0; }
+.fh-health__detail { display: block; margin-top: 2px; line-height: 1.5; overflow-wrap: anywhere; }
+.fh-health-totals { display: flex; flex-wrap: wrap; gap: 8px; }
+.fh-health-total { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--fh-line); font-size: 13.5px; font-weight: 600; }
+.min-w-0 { min-width: 0; }

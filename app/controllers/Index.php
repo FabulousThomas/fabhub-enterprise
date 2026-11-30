@@ -10,7 +10,7 @@ class Index extends Controller
     {
         // You can initialize any models or libraries here if needed
         $this->userModel = $this->model('User');
-        $this->commonModel = $this->model('common');
+        $this->commonModel = $this->model('Common');
         $this->function('Functions');
     }
 
